@@ -27,4 +27,5 @@ yarn-error.log*
 .env*.local
 
 # typescript
+tsconfig.tsbuildinfo
 next-env.d.ts
