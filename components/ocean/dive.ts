@@ -1,5 +1,6 @@
 /**
- * The dive: zoom into the glowing orb, swap pages while it fills the screen, then let it clear.
+ * The dive: a light grows from the tapped exercise, fills the screen while the pages swap, then
+ * clears to show the session's orb.
  * Uses compositor animations (transform and opacity), which keep running while a page loads.
  */
 
@@ -11,14 +12,15 @@ const FADE_OUT_MS = 220; // reduced motion
 const GIVE_UP_MS = 10_000;
 const STEPS = 16;
 export const DIVER_SIZE = 240;
+const SEED_SIZE = 44; // how small the light is when it first appears, in pixels
 
 type Stage = { diver: HTMLElement; light: HTMLElement; deep: HTMLElement; water: HTMLElement };
 
 type DiveOptions = {
-  /** Everything that should fade away: words, list and the page's own orb. */
+  /** Everything that should fade away: words and list. */
   content: HTMLElement;
-  /** The page's orb, wherever it currently is, even scrolled out of view. */
-  orb: HTMLElement;
+  /** Where the light starts: the middle of this element. */
+  origin: HTMLElement;
   navigate: () => void;
 };
 
@@ -37,11 +39,11 @@ function prefersReducedMotion(): boolean {
 }
 
 /** Zoom keyframes. Size grows by ratio, so the speed feels even; both ease out. */
-function zoomFrames(orb: DOMRect): Keyframe[] {
+function zoomFrames(origin: DOMRect): Keyframe[] {
   const { innerWidth, innerHeight } = window;
-  const startX = orb.left + orb.width / 2 - innerWidth / 2;
-  const startY = orb.top + orb.height / 2 - innerHeight / 2;
-  const startScale = orb.width / DIVER_SIZE;
+  const startX = origin.left + origin.width / 2 - innerWidth / 2;
+  const startY = origin.top + origin.height / 2 - innerHeight / 2;
+  const startScale = SEED_SIZE / DIVER_SIZE;
   const endScale = (Math.hypot(innerWidth, innerHeight) / (DIVER_SIZE * 0.84)) * 1.05;
   return Array.from({ length: STEPS + 1 }, (_, i) => {
     const t = i / STEPS;
@@ -56,7 +58,7 @@ function zoomFrames(orb: DOMRect): Keyframe[] {
 }
 
 /** Starts a dive. Does nothing if one is already under way, so a second tap is harmless. */
-export function startDive({ content, orb, navigate }: DiveOptions): void {
+export function startDive({ content, origin, navigate }: DiveOptions): void {
   if (current) return;
   if (!stage) {
     navigate();
@@ -81,7 +83,6 @@ export function startDive({ content, orb, navigate }: DiveOptions): void {
     window.clearTimeout(leaveTimer);
     animations.forEach((animation) => animation.cancel());
     diver.style.visibility = 'hidden';
-    orb.style.visibility = '';
     content.style.pointerEvents = '';
     if (current === dive) current = null;
   };
@@ -113,7 +114,7 @@ export function startDive({ content, orb, navigate }: DiveOptions): void {
   current = dive;
   giveUpTimer = window.setTimeout(finish, GIVE_UP_MS);
 
-  const orbRect = orb.getBoundingClientRect();
+  const originRect = origin.getBoundingClientRect();
   content.style.pointerEvents = 'none';
   diver.style.visibility = 'visible';
 
@@ -125,13 +126,12 @@ export function startDive({ content, orb, navigate }: DiveOptions): void {
     play(diver, [{ transform: `scale(${(Math.hypot(window.innerWidth, window.innerHeight) / (DIVER_SIZE * 0.84)) * 1.05})` }], { duration: 1 });
     cover = play(diver, [{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN_MS, delay: 60, easing: 'ease-out' });
   } else {
-    orb.style.visibility = 'hidden'; // the diver takes its place, same spot and size
     play(content, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: 90, easing: 'ease-in' });
     play(water, [{ transform: 'scale(1)' }, { transform: 'scale(1.7)' }], { duration: FILL_MS, easing: 'cubic-bezier(.3,.4,.4,1)' });
     // The pale light gives way to deep blue as it grows, so the screen never flashes white.
-    play(light, [{ opacity: 1 }, { opacity: 1, offset: 0.12 }, { opacity: 0, offset: 0.64 }, { opacity: 0 }], { duration: FILL_MS });
+    play(light, [{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 0, offset: 0.64 }, { opacity: 0 }], { duration: FILL_MS });
     play(deep, [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], { duration: FILL_MS });
-    cover = play(diver, zoomFrames(orbRect), { duration: FILL_MS });
+    cover = play(diver, zoomFrames(originRect), { duration: FILL_MS });
   }
 
   cover.onfinish = () => {

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { unlockBreathAudio } from '@/lib/breathAudio';
-import BreathingOrb from '@/components/ocean/BreathingOrb';
 import BreathPattern from '@/components/ocean/BreathPattern';
 import { resetDive, startDive } from '@/components/ocean/dive';
 import WelcomeInstructions from '@/components/WelcomeInstructions';
@@ -44,7 +43,6 @@ interface PracticePickerProps {
 }
 
 function PracticePicker({ isHidden }: PracticePickerProps) {
-  const practicesRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   const router = useRouter();
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -63,21 +61,13 @@ function PracticePicker({ isHidden }: PracticePickerProps) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // new tab
     event.preventDefault();
     const content = contentRef.current;
-    const orb = content?.querySelector<HTMLElement>('.orb-breath');
-    if (!content || !orb) return;
+    if (!content) return;
     setChosenId(practiceId);
     startDive({
       content,
-      orb,
+      origin: event.currentTarget.querySelector<HTMLElement>('[data-dive-origin]') ?? event.currentTarget,
       navigate: () => router.push(sessionHref(practiceId)),
     });
-  };
-
-  const handleDescend = (event: MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    practicesRef.current?.scrollIntoView({ behavior: isReduced ? 'auto' : 'smooth' });
-    practicesRef.current?.focus({ preventScroll: true });
   };
 
   return (
@@ -86,24 +76,18 @@ function PracticePicker({ isHidden }: PracticePickerProps) {
         <p translate="no" className="text-base font-medium">
           Thurowell
         </p>
-        <BreathingOrb />
-        <div className="quiet-in flex flex-col items-center text-center">
+        <div className="quiet-in flex flex-1 flex-col items-center justify-center text-center">
           <h1 className="title md:text-[2.75rem]">Control your breath, control your mind.</h1>
           <p className="muted mt-4 text-pretty text-lg leading-normal">
             Guided breathing for focus and recovery.
           </p>
-          <a href="#practices" onClick={handleDescend} className="button-main mt-10">
-            Start breathing
-          </a>
         </div>
       </section>
 
       <section
         id="practices"
-        ref={practicesRef}
-        tabIndex={-1}
         aria-labelledby="practices-heading"
-        className="flex min-h-svh flex-col justify-center px-6 py-14 outline-none"
+        className="flex min-h-svh flex-col justify-center px-6 py-14"
       >
         <div className="mx-auto w-full max-w-[34rem]">
           <h2
@@ -136,7 +120,10 @@ function PracticePicker({ isHidden }: PracticePickerProps) {
                       {p.purpose}
                     </span>
                   </span>{' '}
-                  <span className="relative w-20 shrink-0 text-light/75 transition-colors duration-500 group-hover:text-light-bright group-active:text-light-bright motion-reduce:transition-none md:w-24">
+                  <span
+                    data-dive-origin
+                    className="relative w-20 shrink-0 text-light/75 transition-colors duration-500 group-hover:text-light-bright group-active:text-light-bright motion-reduce:transition-none md:w-24"
+                  >
                     <BreathPattern practice={p} />
                     <span aria-hidden className="mt-2 block text-center text-sm tabular-nums leading-none text-foam/80">
                       {p.timing}

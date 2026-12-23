@@ -59,7 +59,7 @@ phase label tints in `lib/breathPhases.ts`.
 a second background. It gets darker with depth, pauses when hidden, and shows a still picture
 for reduced motion or devices without WebGL.
 
-**Orb:** use `OrbLight`, `BreathingOrb` or `SessionOrb`. Full-screen moments use `OceanScreen`
+**Orb:** use `OrbLight` or `SessionOrb`. The home page has no orb. Full-screen moments use `OceanScreen`
 or `MessageScreen`, which keep the orb in the same place so screens flow into each other.
 During a session it rests at `scale(1.0)` and is full at `scale(1.35)`, moving for exactly as
 long as the phase lasts.
@@ -286,7 +286,7 @@ Behavior:
 
 ```
 / (home)
- → tap an exercise → the view dives into the orb
+ → tap an exercise → a light grows from it and opens into the session's orb
 
 /session?protocolId={id}
  → starting screen → Start → 3, 2, 1 → breathing
