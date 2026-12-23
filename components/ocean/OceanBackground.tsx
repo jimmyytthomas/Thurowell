@@ -6,7 +6,9 @@ import stillTall from './ocean-still-tall.webp';
 import stillWide from './ocean-still-wide.webp';
 
 const FRAME_MS = 1000 / 30;
+const CALM_FRAME_MS = 1000 / 20; // while breathing, to save battery on long sessions
 const DARK_FRAME_MS = 1000 / 15; // deep in the page there is little left to see
+const DEPTH_CHANGE_MS = 900; // sinking or rising between screens
 const QUALITY_STEPS = [0.6, 0.45, 0.34]; // canvas pixels per CSS pixel; water is soft, so small is fine
 const MAX_PIXELS = 420_000;
 const SLOW_RATIO = 1.7; // a frame this much later than planned counts as slow
@@ -24,8 +26,8 @@ interface OceanBackgroundProps {
   showFish: boolean;
   /** Holds the water at one depth. Null means it follows scrolling. */
   fixedDepth: number | null;
-  /** Tells the page whether the moving scene is running or the still picture is showing. */
-  onLiveChange: (isLive: boolean) => void;
+  /** Draws fewer frames, for screens people look at for a long time. */
+  isCalm: boolean;
 }
 
 function scrollDepth(): number {
@@ -54,6 +56,7 @@ function startOcean(
   canvas: HTMLCanvasElement,
   wantsFish: () => boolean,
   getDepth: () => number,
+  isCalm: () => boolean,
   onGiveUp: () => void,
 ): (() => void) | null {
   const gl = canvas.getContext('webgl', {
@@ -147,7 +150,7 @@ function startOcean(
   };
 
   const tick = (now: number) => {
-    const wait = getDepth() > 0.95 ? DARK_FRAME_MS : FRAME_MS;
+    const wait = getDepth() > 0.95 ? DARK_FRAME_MS : isCalm() ? CALM_FRAME_MS : FRAME_MS;
     const gap = lastDraw > 0 ? now - lastDraw : wait;
     if (gap < wait - 4) {
       frame = requestAnimationFrame(tick);
@@ -193,19 +196,35 @@ function startOcean(
 }
 
 /** The sea behind the page: a still picture first, with the moving scene fading in over it. */
-export default function OceanBackground({ showFish, fixedDepth, onLiveChange }: OceanBackgroundProps) {
+export default function OceanBackground({ showFish, fixedDepth, isCalm }: OceanBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
   const showFishRef = useRef(showFish);
   showFishRef.current = showFish;
-  const fixedDepthRef = useRef(fixedDepth);
-  fixedDepthRef.current = fixedDepth;
+  const isCalmRef = useRef(isCalm);
+  isCalmRef.current = isCalm;
 
-  const getDepth = useCallback(() => fixedDepthRef.current ?? scrollDepth(), []);
+  // The depth this screen asks for, reached gently when the screen changes.
+  const fixedDepthRef = useRef(fixedDepth);
+  const shownDepth = useRef(0);
+  const change = useRef({ from: 0, at: Number.NEGATIVE_INFINITY });
+  if (fixedDepthRef.current !== fixedDepth) {
+    fixedDepthRef.current = fixedDepth;
+    change.current = { from: shownDepth.current, at: performance.now() };
+  }
+  const targetDepth = useCallback(() => fixedDepthRef.current ?? scrollDepth(), []);
+  const getDepth = useCallback(() => {
+    const { from, at } = change.current;
+    const progress = Math.min(1, (performance.now() - at) / DEPTH_CHANGE_MS);
+    const eased = 1 - (1 - progress) ** 3;
+    shownDepth.current = from + (targetDepth() - from) * eased;
+    return shownDepth.current;
+  }, [targetDepth]);
+
   // The still picture darkens with depth too.
   const shade = useCallback(() => {
-    if (shadeRef.current) shadeRef.current.style.opacity = String(getDepth() * 0.82);
-  }, [getDepth]);
+    if (shadeRef.current) shadeRef.current.style.opacity = String(targetDepth() * 0.82);
+  }, [targetDepth]);
 
   useEffect(shade, [shade, fixedDepth]);
 
@@ -218,13 +237,11 @@ export default function OceanBackground({ showFish, fixedDepth, onLiveChange }: 
     const goStill = () => {
       stop?.();
       stop = null;
-      onLiveChange(false);
     };
     const choose = () => {
       goStill();
       if (motion.matches) return;
-      stop = startOcean(canvas, () => showFishRef.current, getDepth, goStill);
-      onLiveChange(stop !== null);
+      stop = startOcean(canvas, () => showFishRef.current, getDepth, () => isCalmRef.current, goStill);
     };
 
     choose();
@@ -235,7 +252,7 @@ export default function OceanBackground({ showFish, fixedDepth, onLiveChange }: 
       motion.removeEventListener('change', choose);
       window.removeEventListener('scroll', shade);
     };
-  }, [onLiveChange, getDepth, shade]);
+  }, [getDepth, shade]);
 
   return (
     <div className="absolute inset-0">
@@ -243,7 +260,7 @@ export default function OceanBackground({ showFish, fixedDepth, onLiveChange }: 
         style={STILL_IMAGES}
         className="absolute inset-0 bg-[image:var(--still-tall)] bg-cover bg-top landscape:bg-[image:var(--still-wide)]"
       />
-      <div ref={shadeRef} className="absolute inset-0 bg-[#03080e] opacity-0" />
+      <div ref={shadeRef} className="absolute inset-0 bg-deep opacity-0 transition-opacity duration-300" />
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[1600ms] ease-out"

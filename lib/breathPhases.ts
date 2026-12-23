@@ -2,35 +2,35 @@ import type { BreathPhase, BreathProtocolConfig } from '@/types';
 
 const INHALE: Pick<BreathPhase, 'label' | 'color' | 'glow' | 'scale'> = {
   label: 'Inhale',
-  color: '#4a9eff',
-  glow: '0 0 48px rgba(74, 158, 255, 0.4)',
+  color: '#c3dfe5',
+  glow: '',
   scale: 1.35,
 };
 
 const INHALE_SIP: Pick<BreathPhase, 'label' | 'color' | 'glow' | 'scale'> = {
   label: 'Inhale (sip)',
-  color: '#4a9eff',
-  glow: '0 0 48px rgba(74, 158, 255, 0.4)',
+  color: '#c3dfe5',
+  glow: '',
   scale: 1.35,
 };
 
 const HOLD: Pick<BreathPhase, 'label' | 'color' | 'glow' | 'scale'> = {
   label: 'Hold',
-  color: '#a78bfa',
-  glow: '0 0 48px rgba(167, 139, 250, 0.4)',
+  color: '#e3edf1',
+  glow: '',
   scale: 1.35,
 };
 
 const EXHALE: Pick<BreathPhase, 'label' | 'color' | 'glow' | 'scale'> = {
   label: 'Exhale',
-  color: '#34d399',
-  glow: '0 0 48px rgba(52, 211, 153, 0.4)',
+  color: '#a9cfd8',
+  glow: '',
   scale: 1.0,
 };
 
 const HOLD_EMPTY: Pick<BreathPhase, 'label' | 'color' | 'glow' | 'scale'> = {
   label: 'Hold (empty)',
-  color: '#6e6e8a',
+  color: '#8fb3bd',
   glow: '',
   scale: 1.0,
 };

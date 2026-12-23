@@ -9,24 +9,15 @@ moving to the next one.
 
 ## Project Overview
 
-Thurowell is a mental performance web app. Users check in with their current mental
-state (stress, energy, focus on a 1–10 scale plus a goal), receive a protocol
-recommendation from a rule-based engine, and then complete an interactive guided
-session. Session data is stored locally.
+Thurowell is a mental performance web app for athletes who care about recovery. People pick
+a breathing exercise from the home page and follow a guided session with an orb, a timer and
+soft breath sounds. Everything runs on the device. There are no accounts.
 
 **Current state of the repo:**
-- Check-in form works
-- Rule-based recommendation engine works
-- 6 protocols defined in `lib/protocols.ts`
-- App currently shows written instructions only — no interactive session exists
-- No audio exists yet
-
-**What we are building:**
-- Interactive session experience for all 6 protocols
-- Animated circle UI for all 5 breathwork protocols
-- Audio playback UI for the body scan meditation
-- Session complete screen with mood/feedback prompt
-- Full visual redesign to dark, minimal, calm aesthetic
+- Four breathing exercises on the home page: box, 4-7-8, cyclic sighing and power breath
+- Guided sessions with sound, pause, and ending early
+- Bellows breath works by direct link only
+- The body scan, check-in form and recommendation engine exist but no screen uses them
 
 ---
 
@@ -42,69 +33,84 @@ session. Session data is stored locally.
 
 ## Visual Design System
 
-Apply this design system consistently across every file you touch.
+Thurowell looks like deep, quiet water. Calm, premium and confident, never loud. Every
+screen uses this system, including errors and loading.
+
+**One source of truth:** all colors and shared styles live in `app/globals.css`.
+`tailwind.config.ts` turns the colors into class names. Never write a hex color in a
+component. The only exceptions are the drawn ocean and orb in `components/ocean/`, and the
+phase label tints in `lib/breathPhases.ts`.
 
 **Colors:**
-- Background: `#0a0a0f`
-- Surface (cards, panels): `#12121a`
-- Border: `#1e1e2e`
-- Text primary: `#e8e8f0`
-- Text secondary: `#6e6e8a`
-- Accent: `#7c6aee`
 
-**Breathwork circle colors by phase:**
-- Inhale: `#4a9eff` with soft blue glow
-- Hold (full): `#a78bfa` with soft purple glow
-- Exhale: `#34d399` with soft green glow
-- Hold (empty): `#6e6e8a` with no glow
+| Name | Class | Hex | Use |
+|---|---|---|---|
+| Deep | `bg-deep` | `#03080e` | Page background, under the ocean |
+| Panel | `bg-panel` | `#071521` | Cards |
+| Foam | `text-foam` | `#e3edf1` | Text. 80% for secondary text, 65% for fine print |
+| Light | `bg-light` | `#a9cfd8` | The one accent: main buttons, chosen options, thin lines |
+| Light bright | `bg-light-bright` | `#c3dfe5` | Main button on hover |
+| Ink | `text-ink` | `#04111b` | Text on the accent |
 
-**Glow:** Use `box-shadow` or `filter: drop-shadow`. Soft, not neon.
+**Shared classes:** `title`, `muted`, `fine-print`, `button-main` (one per screen),
+`button-line`, `button-quiet`, `card`, `card-row`, `choice`.
 
-**Circle scale:**
-- Resting / empty: `scale(1.0)`
-- Fully inhaled: `scale(1.35)`
+**Ocean:** `OceanStage` sits in the root layout and stays alive behind every page. Do not add
+a second background. It gets darker with depth, pauses when hidden, and shows a still picture
+for reduced motion or devices without WebGL.
 
-**Transitions:** 300ms ease-in-out on all phase changes.
+**Orb:** use `OrbLight`, `BreathingOrb` or `SessionOrb`. Full-screen moments use `OceanScreen`
+or `MessageScreen`, which keep the orb in the same place so screens flow into each other.
+During a session it rests at `scale(1.0)` and is full at `scale(1.35)`, moving for exactly as
+long as the phase lasts.
 
-**Typography:** system-ui or Inter. Phase labels large and centered, light weight.
+**Typography:** Albert Sans everywhere, regular and medium only. Medium-size headings, sentence
+case. No all-caps, no thin weights.
+
+**Movement:** slow fades. The dive from the home page into a session is the one fast moment and
+takes less than a second. Everything must respect reduced motion.
+
+**Avoid:** neon, harsh contrast, busy patterns, emojis, a second accent color.
 
 ---
 
 ## File Structure
 
-Do not create files outside of this structure.
-
 ```
 thurowell/
 ├── app/
-│   ├── page.tsx                  — Check-in form (restyle only)
-│   ├── result/
-│   │   └── page.tsx              — Recommendation result + Start Session button
-│   ├── session/
-│   │   └── page.tsx              — Session router
-│   └── complete/
-│       └── page.tsx              — Session complete screen
+│ ├── globals.css — All colors and shared styles
+│ ├── layout.tsx — Font and the ocean behind every page
+│ ├── page.tsx — Home: welcome (first visit) and practice list
+│ ├── session/page.tsx — Starting screen and session
+│ ├── complete/page.tsx — Session complete
+│ ├── history/page.tsx — Older saved sessions
+│ ├── result/page.tsx — Sends old links to the starting screen
+│ ├── not-found.tsx, error.tsx, global-error.tsx — Error screens
 ├── components/
-│   ├── BreathingSession.tsx      — Animated circle for all 5 breathwork protocols
-│   ├── MeditationSession.tsx     — Audio player for body scan
-│   ├── SessionComplete.tsx       — Post-session feedback
-│   ├── CheckInForm.tsx           — Existing (restyle only)
-│   └── AppNav.tsx                — Existing (restyle only)
+│ ├── ocean/ — Background, orb, screen layouts and the dive
+│ ├── BreathingSession.tsx — Starting screen, countdown, breathing, paused
+│ ├── useBreathingClock.ts — One clock for the guide, timer and sound
+│ ├── SessionComplete.tsx, WelcomeInstructions.tsx, AppNav.tsx
+│ ├── MeditationSession.tsx, CheckInForm.tsx — Not used at the moment
 ├── lib/
-│   ├── protocols.ts              — DO NOT MODIFY
-│   ├── recommend.ts              — DO NOT MODIFY
-│   ├── storage.ts                — DO NOT MODIFY
-│   └── breathPhases.ts           — NEW: phase timing configs
-├── types/
-│   └── index.ts                  — Extend only, do not remove existing types
-└── public/
-    └── audio/
-        └── body-scan.mp3         — Added manually, do not create this file
+│ ├── protocols.ts — DO NOT MODIFY
+│ ├── recommend.ts — DO NOT MODIFY
+│ ├── storage.ts — DO NOT MODIFY
+│ ├── practices.ts — What the home page shows for each exercise
+│ ├── breathPhases.ts — Breathing patterns and session lengths
+│ ├── sessionClock.ts — Timing math
+│ └── breathAudio.ts — Breath sounds, made live
+└── types/
+ └── index.ts — Extend only, do not remove existing types
 ```
 
 ---
 
-## Task List — Work Through in Order
+## Task List — Done, Kept for History
+
+Tasks 1 to 8 describe the first version of the app. They are finished. Where they mention
+colors, layout or files, the sections above win.
 
 ---
 
@@ -244,7 +250,7 @@ Behavior:
 
 - Apply dark design system
 - Show protocol name, description, duration cleanly
-- Add a prominent "Start Session" button with accent color `#7c6aee`
+- Add a prominent "Start Session" button in the `button-main` style
 - Button navigates to `/session?protocolId={id}`
 - Do not change any recommendation logic
 
@@ -253,7 +259,7 @@ Behavior:
 ### Task 8 — Restyle app/page.tsx and global styles
 
 - Apply dark design system to check-in form
-- Background `#0a0a0f`, surface `#12121a`, accent `#7c6aee` on active states and buttons
+- Use the shared colors and classes from the Visual Design System
 - Update global styles to set body background and default text color
 - Restyle AppNav to match
 - Logic changes only if strictly necessary for styling — do not touch recommendation logic
@@ -263,21 +269,17 @@ Behavior:
 ## Session Flow
 
 ```
-/ (check-in)
-  → user enters stress, energy, focus, goal
-  → submit
-
-/result
-  → protocol name, description, duration
-  → "Start Session" button
+/ (home)
+ → tap an exercise → the view dives into the orb
 
 /session?protocolId={id}
-  → BreathingSession or MeditationSession
-  → on complete → save partial feedback → navigate to /complete
+ → starting screen → Start → 3, 2, 1 → breathing
+ → pause: continue restarts the interrupted breath after a new 3, 2, 1
+ → end early → fade back to /
+ → finish the last full breath → /complete
 
 /complete
-  → mood before/after, optional notes
-  → save → navigate to /
+ → "Good job" → fade back to /
 ```
 
 ---

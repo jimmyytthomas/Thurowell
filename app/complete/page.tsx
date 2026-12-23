@@ -1,17 +1,12 @@
 'use client';
 
 import { Suspense } from 'react';
+import MessageScreen from '@/components/ocean/MessageScreen';
 import SessionComplete from '@/components/SessionComplete';
 
 export default function CompletePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text-secondary)]">
-          <p className="font-light">Loading…</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<MessageScreen title="Loading…" />}>
       <SessionComplete />
     </Suspense>
   );

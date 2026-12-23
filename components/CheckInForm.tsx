@@ -33,7 +33,7 @@ export default function CheckInForm({ onSubmit }: CheckInFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-10 rounded-2xl bg-[var(--surface)] p-8 ring-1 ring-[var(--border)]"
+      className="card flex w-full flex-col gap-8 p-6 md:p-8"
     >
       <div className="space-y-8">
         <SliderRow label="Stress" value={stress} onChange={setStress} id="stress" />
@@ -42,7 +42,7 @@ export default function CheckInForm({ onSubmit }: CheckInFormProps) {
       </div>
 
       <fieldset className="space-y-4 border-0 p-0">
-        <legend className="mb-3 block text-sm font-medium text-[var(--text-secondary)]">
+        <legend className="mb-3 block text-base font-medium">
           Goal
         </legend>
         <div className="flex flex-wrap gap-3">
@@ -53,10 +53,9 @@ export default function CheckInForm({ onSubmit }: CheckInFormProps) {
                 key={value}
                 type="button"
                 onClick={() => setGoal(value)}
-                className={`rounded-xl px-5 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-                  isActive
-                    ? 'bg-[var(--accent)] text-black shadow-[0_0_24px_var(--accent-glow)] ring-2 ring-[var(--accent-hover)]/60'
-                    : 'bg-[var(--bg)] text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:ring-[var(--accent)]/40'
+                aria-pressed={isActive}
+                className={`min-h-11 rounded-full border px-5 text-base transition-colors duration-300 ${
+                  isActive ? 'border-light/60 bg-light/20 font-medium' : 'border-light/20 text-foam/80 hover:text-foam'
                 }`}
               >
                 {label}
@@ -69,9 +68,9 @@ export default function CheckInForm({ onSubmit }: CheckInFormProps) {
       <button
         type="submit"
         disabled={goal === null}
-        className="rounded-xl bg-[var(--accent)] px-6 py-3.5 text-base font-semibold text-black shadow-[0_0_32px_var(--accent-glow)] transition-colors duration-200 hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--border)] disabled:text-[var(--text-secondary)] disabled:shadow-none"
+        className="button-main self-center disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Get My Protocol
+        Find my practice
       </button>
     </form>
   );
@@ -87,9 +86,9 @@ type SliderRowProps = {
 function SliderRow({ label, value, onChange, id }: SliderRowProps) {
   return (
     <div className="space-y-3">
-      <label htmlFor={id} className="block text-base font-medium text-[var(--text-primary)]">
+      <label htmlFor={id} className="block text-base font-medium">
         {label}:{' '}
-        <span className="tabular-nums font-semibold text-[var(--accent)]">{value}</span>
+        <span className="tabular-nums">{value}</span>
       </label>
       <input
         id={id}
@@ -99,9 +98,9 @@ function SliderRow({ label, value, onChange, id }: SliderRowProps) {
         step={1}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[var(--bg)] accent-[var(--accent)] [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent)] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent)] [&::-webkit-slider-thumb]:shadow"
+        className="h-11 w-full cursor-pointer accent-light"
       />
-      <div className="flex justify-between text-xs text-[var(--text-secondary)]">
+      <div className="muted flex justify-between text-sm">
         <span>1</span>
         <span>5</span>
       </div>

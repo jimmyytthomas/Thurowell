@@ -1,8 +1,4 @@
-import {
-  DEFAULT_SESSION_MINUTES,
-  getBreathConfig,
-  type SessionDurationMinutes,
-} from '@/lib/breathPhases';
+import { getBreathConfig } from '@/lib/breathPhases';
 import { PROTOCOLS } from '@/lib/protocols';
 import type { BreathPhase } from '@/types';
 
@@ -27,7 +23,7 @@ const PURPOSES: Record<string, string> = {
 export const DISCLAIMER =
   'Thurowell is a wellness tool for performance and recovery. It is not a medical device and does not diagnose or treat any condition.';
 
-/** The same four practices the live home page offers. */
+/** The practices on the home page. */
 export const PRACTICES: Practice[] = PROTOCOLS.filter(
   (p) => p.category === 'breathwork' && p.id !== 'bellows-breath',
 ).map((p) => {
@@ -42,14 +38,8 @@ export const PRACTICES: Practice[] = PROTOCOLS.filter(
   };
 });
 
-/** Opens the existing session page with the same settings the setup page would send. */
-export function sessionHref(
-  practiceId: string,
-  minutes: SessionDurationMinutes = DEFAULT_SESSION_MINUTES,
-): string {
-  const params = new URLSearchParams({ protocolId: practiceId, duration: String(minutes) });
-  if (practiceId === 'box-breathing') params.set('phaseDuration', '4');
-  return `/session?${params.toString()}`;
+export function sessionHref(practiceId: string): string {
+  return `/session?protocolId=${encodeURIComponent(practiceId)}`;
 }
 
 /** How full the lungs are, 0 to 1, `seconds` into a cycle. */

@@ -1,4 +1,4 @@
-import { breathLevel, type Practice } from '../practices';
+import { breathLevel, type Practice } from '@/lib/practices';
 
 const WIDTH = 96;
 const HEIGHT = 38;
