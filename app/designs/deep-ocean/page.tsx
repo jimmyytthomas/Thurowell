@@ -2,52 +2,23 @@
 
 import { Albert_Sans } from 'next/font/google';
 import Link from 'next/link';
-import { useCallback, useRef, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { unlockBreathAudio } from '@/lib/breathAudio';
 import { DEFAULT_SESSION_MINUTES } from '@/lib/breathPhases';
 import { DISCLAIMER, PRACTICES, rhythmText, sessionHref } from '../practices';
-import ShaderCanvas from '../ShaderCanvas';
 import BreathPattern from './BreathPattern';
 import BreathingOrb from './BreathingOrb';
+import OceanBackground from './OceanBackground';
 
 const albert = Albert_Sans({ subsets: ['latin'], display: 'swap' });
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a9cfd8]';
 
-// Daylight entering the water above the screen. Two layers of rays drift past each other,
-// and everything sinks into the dark as `depth` goes from 0 to 1.
-const WATER = `
-precision highp float;
-uniform vec2 size; uniform float time; uniform float depth;
-float hash(float n) { return fract(sin(n * 91.7) * 43758.5453); }
-float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
-void main() {
-  vec2 uv = gl_FragCoord.xy / size; uv.y = 1.0 - uv.y;
-  float aspect = clamp(size.x / size.y, 0.55, 1.5);
-  float sway = sin(time * 0.11) * 0.05;
-  vec2 d = vec2((uv.x - 0.56 - sway) * aspect, uv.y + 0.40);
-  float angle = atan(d.x, d.y);
-  float wide = noise(angle * 6.0 + time * 0.10 + 20.0);
-  float fine = noise(angle * 17.0 - time * 0.15 + 60.0);
-  float rays = smoothstep(0.22, 0.92, wide * 0.62 + fine * 0.38);
-  float reach = exp(-uv.y * 2.1) * exp(-d.x * d.x * 0.9);
-  float ambient = exp(-uv.y * 1.7) * exp(-d.x * d.x * 0.35);
-  float swell = 0.93 + 0.07 * sin(time * 0.35);
-  float dim = 1.0 - depth * 0.86;
-  vec3 color = mix(vec3(0.010, 0.030, 0.056), vec3(0.022, 0.150, 0.235), ambient * dim);
-  color += vec3(0.150, 0.248, 0.264) * rays * reach * swell * dim;
-  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  gl_FragColor = vec4(color + grain / 160.0, 1.0);
-}`;
-
 export default function DeepOceanPage() {
   const practicesRef = useRef<HTMLElement>(null);
-
-  const getDepth = useCallback(
-    () => Math.min(1, Math.max(0, window.scrollY / Math.max(1, window.innerHeight * 0.9))),
-    [],
-  );
+  const [isLive, setIsLive] = useState(false);
+  const [showFish, setShowFish] = useState(true);
 
   const handleDescend = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -58,9 +29,22 @@ export default function DeepOceanPage() {
 
   return (
     <div className={`${albert.className} relative overflow-x-clip bg-[#03080e] text-[#e3edf1]`}>
-      <ShaderCanvas fragment={WATER} getDepth={getDepth} className="fixed inset-0 h-lvh w-full" />
+      <OceanBackground showFish={showFish} onLiveChange={setIsLive} />
 
       <main className="relative">
+        {/* Preview control for comparing the fish. Not part of the design. */}
+        {isLive && (
+          <button
+            type="button"
+            onClick={() => setShowFish((isOn) => !isOn)}
+            aria-pressed={showFish}
+            aria-label="Fish"
+            className={`absolute right-3 top-3.5 z-10 min-h-11 rounded-full px-3 text-sm md:right-7 md:top-5 ${FOCUS}`}
+          >
+            Fish {showFish ? 'on' : 'off'}
+          </button>
+        )}
+
         <section className="flex min-h-svh flex-col px-6 pb-10 pt-6 md:px-10 md:pb-16 md:pt-8">
           <p translate="no" className="text-base font-medium">
             Thurowell
