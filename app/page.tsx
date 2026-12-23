@@ -68,28 +68,31 @@ function Surface({ isHidden }: SurfaceProps) {
   }, []);
 
   return (
-    <main
-      ref={contentRef}
-      style={enterStyle}
-      className={`page-in relative grid min-h-svh grid-rows-[1fr_auto_1fr] px-6 ${isHidden ? 'invisible' : ''}`}
-    >
-      <p
-        ref={logoRef}
-        translate="no"
-        className="self-start justify-self-start pt-6 text-base font-medium leading-6 md:pl-4 md:pt-8 short:pt-4"
+    // Clipped, so words drifting in or out never cause a scrollbar.
+    <div className="overflow-clip">
+      <main
+        ref={contentRef}
+        style={enterStyle}
+        className={`page-in relative grid min-h-svh grid-rows-[1fr_auto_1fr] px-6 ${isHidden ? 'invisible' : ''}`}
       >
-        Thurowell
-      </p>
-      <div ref={wordsRef} className="flex flex-col items-center text-center">
-        <h1 className="title md:text-[2.75rem]">Control your breath, control your mind.</h1>
-        <p className="muted mt-3 text-pretty text-lg leading-normal">Guided breathing for focus and recovery.</p>
-        <Link href="/practice" onClick={handleMove} className="button-main mt-7 short:mt-4">
-          Start breathing
-        </Link>
-      </div>
-      <p className="fine-print max-w-[34rem] self-end justify-self-center pb-6 pt-4 text-center short:pb-3 short:pt-2 short:leading-snug">
-        {DISCLAIMER}
-      </p>
-    </main>
+        <p
+          ref={logoRef}
+          translate="no"
+          className="self-start justify-self-start pt-6 text-base font-medium leading-6 md:pl-4 md:pt-8 short:pt-4"
+        >
+          Thurowell
+        </p>
+        <div ref={wordsRef} className="flex flex-col items-center text-center">
+          <h1 className="title md:text-[2.75rem]">Control your breath, control your mind.</h1>
+          <p className="muted mt-3 text-pretty text-lg leading-normal">Guided breathing for focus and recovery.</p>
+          <Link href="/practice" onClick={handleMove} className="button-main mt-7 short:mt-4">
+            Start breathing
+          </Link>
+        </div>
+        <p className="fine-print max-w-[34rem] self-end justify-self-center pb-6 pt-4 text-center short:pb-3 short:pt-2 short:leading-snug">
+          {DISCLAIMER}
+        </p>
+      </main>
+    </div>
   );
 }
