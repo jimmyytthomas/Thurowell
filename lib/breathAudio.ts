@@ -55,7 +55,8 @@ class BreathAudio {
   async unlock(): Promise<void> {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
+    // Anything but running, because phones report a call or lock screen as "interrupted".
+    if (ctx.state !== 'running') {
       try {
         await ctx.resume();
       } catch {
@@ -64,7 +65,7 @@ class BreathAudio {
     }
   }
 
-  private stopCurrent(): void {
+  private stopCurrent(fadeSeconds = 0.04): void {
     if (!this.ctx || !this.source || !this.gain) {
       this.source = null;
       this.gain = null;
@@ -80,16 +81,16 @@ class BreathAudio {
     try {
       gain.gain.cancelScheduledValues(now);
       gain.gain.setValueAtTime(Math.max(0, gain.gain.value), now);
-      gain.gain.linearRampToValueAtTime(0, now + 0.04);
-      source.stop(now + 0.05);
+      gain.gain.linearRampToValueAtTime(0, now + fadeSeconds);
+      source.stop(now + fadeSeconds + 0.01);
     } catch {
       // Already stopped
     }
   }
 
-  stop(): void {
+  stop(fadeSeconds?: number): void {
     this.generation += 1;
-    this.stopCurrent();
+    this.stopCurrent(fadeSeconds);
   }
 
   async play(kind: BreathSoundKind, duration: number): Promise<void> {
@@ -173,8 +174,9 @@ export function unlockBreathAudio(): void {
   void breathAudio.unlock();
 }
 
-export function stopBreathAudio(): void {
-  breathAudio.stop();
+/** Pass a longer fade when stopping in the middle of a breath. */
+export function stopBreathAudio(fadeSeconds?: number): void {
+  breathAudio.stop(fadeSeconds);
 }
 
 export function playBreathAudio(

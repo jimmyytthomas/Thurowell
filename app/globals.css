@@ -2,26 +2,102 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Every color and shared style in Thurowell lives in this file.
+ * Colors are "red green blue" numbers so Tailwind can fade them, for example text-foam/80.
+ * tailwind.config.ts turns them into class names. AGENTS.md explains when to use each one.
+ */
 :root {
-  --bg: #000000;
-  --surface: #0a0a0a;
-  --surface-raised: #111111;
-  --border: #1a2e1a;
-  --text-primary: #f0fdf4;
-  --text-secondary: #6b9080;
-  --accent: #22c55e;
-  --accent-hover: #4ade80;
-  --accent-dim: #14532d;
-  --accent-glow: rgba(34, 197, 94, 0.35);
+  --deep: 3 8 14; /* page background, under the ocean */
+  --panel: 7 21 33; /* cards */
+  --foam: 227 237 241; /* text */
+  --light: 169 207 216; /* the one accent: main buttons, chosen options, lines */
+  --light-bright: 195 223 229; /* main button on hover */
+  --ink: 4 17 27; /* text on the accent */
 }
 
-body {
-  background-color: var(--bg);
-  color: var(--text-primary);
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: rgb(var(--deep));
+  }
+
+  body {
+    @apply min-h-svh text-foam antialiased;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-4 outline-light;
+  }
+}
+
+@layer components {
+  .title {
+    @apply text-balance text-[1.875rem] font-medium leading-[1.2] tracking-[-0.015em] sm:text-4xl sm:leading-[1.2];
+  }
+
+  .muted {
+    @apply text-foam/80;
+  }
+
+  .fine-print {
+    @apply text-pretty text-sm leading-relaxed text-foam/65;
+  }
+
+  /* The one main action on a screen. */
+  .button-main {
+    @apply flex min-h-[3.25rem] w-full max-w-[20rem] touch-manipulation items-center justify-center rounded-full bg-light px-6 text-base font-medium text-ink transition-colors duration-500 hover:bg-light-bright;
+  }
+
+  /* A second choice next to the main action. */
+  .button-line {
+    @apply flex min-h-[3.25rem] w-full max-w-[20rem] touch-manipulation items-center justify-center rounded-full border border-light/30 px-6 text-base font-medium text-foam transition-colors duration-500 hover:border-light/60 hover:bg-light/10;
+  }
+
+  /* A quiet action that should not compete. */
+  .button-quiet {
+    @apply flex min-h-11 touch-manipulation items-center justify-center rounded-full px-4 text-base text-foam/80 transition-colors duration-500 hover:text-foam;
+  }
+
+  .card {
+    @apply rounded-[1.25rem] border border-light/15 bg-panel/60;
+  }
+
+  .card-row {
+    @apply border-t border-light/10 first:border-t-0;
+  }
+
+  /* The orb at rest, and the room around it for a full breath. Smaller on short screens. */
+  .orb-room {
+    @apply flex h-52 w-52 items-center justify-center sm:h-60 sm:w-60 short:h-40 short:w-40;
+  }
+
+  .orb-size {
+    @apply relative h-44 w-44 sm:h-52 sm:w-52 short:h-[7.5rem] short:w-[7.5rem];
+  }
+
+  /* One option in a row of choices. Put it on the text after a hidden radio with class "peer". */
+  .choice {
+    @apply flex min-h-11 cursor-pointer select-none items-center justify-center rounded-full text-base tabular-nums text-foam/80 transition-colors duration-300 hover:text-foam peer-checked:bg-light/20 peer-checked:font-medium peer-checked:text-foam peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-light;
+  }
+}
+
+/* Movement: slow and calm. The dive into a session is the one fast moment (components/ocean/dive.ts). */
+@keyframes quiet-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(var(--enter-from, 10px)); } }
+@keyframes words-in { from { opacity: 0; } }
+@keyframes orb-breath { from { transform: scale(0.84); } to { transform: scale(1.06); } }
+@keyframes orb-glow { from { opacity: 0.4; transform: scale(0.84); } to { opacity: 1; transform: scale(1.12); } }
+@keyframes orb-settle { from { transform: scale(1.5); } }
+
+.quiet-in { animation: quiet-in 900ms cubic-bezier(0.22, 0.7, 0.25, 1) both; }
+.page-in { animation: page-in var(--enter-time, 900ms) cubic-bezier(0.16, 0.75, 0.3, 1) both; }
+.words-in { animation: words-in 400ms ease-out 120ms both; }
+.orb-breath { animation: orb-breath 5s ease-in-out infinite alternate; }
+.orb-glow { animation: orb-glow 5s ease-in-out infinite alternate; }
+.orb-settle { animation: orb-settle 460ms cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet-in, .words-in, .orb-breath, .orb-glow, .orb-settle { animation: none; }
+  .page-in { animation: words-in 220ms ease-out both; }
 }

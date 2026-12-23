@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OceanScreen from '@/components/ocean/OceanScreen';
 
 interface MeditationSessionProps {
   onComplete: () => void;
@@ -81,41 +82,28 @@ export default function MeditationSession({ onComplete }: MeditationSessionProps
   const progress = duration > 0 ? Math.min(100, (elapsed / duration) * 100) : 0;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-6 pb-12 pt-8 text-[var(--text-primary)]">
-      <h1 className="mb-12 text-center text-2xl font-light tracking-wide sm:text-3xl">
-        Body scan
-      </h1>
-
-      <audio ref={audioRef} src="/audio/body-scan.mp3" preload="metadata" />
-
-      <button
-        type="button"
-        onClick={() => void togglePlay()}
-        className="rounded-full bg-[var(--accent)] px-10 py-4 text-base font-medium text-black shadow-[0_0_32px_var(--accent-glow)] transition-colors duration-300 ease-in-out hover:bg-[var(--accent-hover)]"
-      >
-        {isPlaying ? 'Pause' : 'Play'}
-      </button>
-
-      <div className="mt-10 w-full max-w-md">
-        <div className="h-2 overflow-hidden rounded-full bg-[var(--surface)] ring-1 ring-[var(--border)]">
-          <div
-            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300 ease-in-out"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        <div className="mt-3 flex justify-between text-sm tabular-nums text-[var(--text-secondary)]">
-          <span>{formatTime(elapsed)}</span>
-          <span>{formatTime(duration)}</span>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={handleEndEarly}
-        className="mt-16 text-sm text-[var(--text-secondary)] underline-offset-4 transition-colors duration-300 hover:text-[var(--accent)] hover:underline"
-      >
-        End session early
-      </button>
-    </div>
+    <OceanScreen
+      top={<h1 className="title">Body scan</h1>}
+      bottom={
+        <>
+          <audio ref={audioRef} src="/audio/body-scan.mp3" preload="metadata" />
+          <div className="w-full">
+            <div className="h-1 overflow-hidden rounded-full bg-light/15">
+              <div className="h-full rounded-full bg-light" style={{ width: `${progress}%` }} />
+            </div>
+            <div className="muted mt-2 flex justify-between text-sm tabular-nums">
+              <span>{formatTime(elapsed)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+          </div>
+          <button type="button" onClick={() => void togglePlay()} className="button-main mt-6">
+            {isPlaying ? 'Pause' : 'Play'}
+          </button>
+          <button type="button" onClick={handleEndEarly} className="button-quiet mt-2">
+            End session
+          </button>
+        </>
+      }
+    />
   );
 }

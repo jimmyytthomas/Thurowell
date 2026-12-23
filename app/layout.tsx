@@ -1,10 +1,14 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { albert } from '@/components/ocean/font';
+import OceanStage from '@/components/ocean/OceanStage';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Thurowell',
   description: 'Control your breath, control your mind.',
 };
+
+export const viewport: Viewport = { themeColor: '#0b2c3b', colorScheme: 'dark' };
 
 export default function RootLayout({
   children,
@@ -13,7 +17,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className={albert.className}>
+        <OceanStage />
+        {children}
+      </body>
     </html>
   );
 }

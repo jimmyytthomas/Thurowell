@@ -1,45 +1,61 @@
-# Thurowell — Mental Performance System
+# Thurowell
 
-## Overview
+Guided breathing for focus and recovery, made for athletes. Pick an exercise, set a length, and follow a glowing orb as it grows and shrinks with your breath.
 
-Thurowell is a wellness web app that recommends breathwork and meditation protocols based on your current mental state. It is not a medical device and does not diagnose or treat any condition.
+**Live app: [thurowell.vercel.app](https://thurowell.vercel.app)**
 
-## How It Works
+![Thurowell home page: sunlight through deep water behind the headline "Control your breath, control your mind."](docs/home.jpg)
 
-1. User enters stress, energy, and focus levels (1–10) and selects a goal
-2. A rule-based classifier maps the input to an optimal protocol
-3. The app explains the recommendation and walks through the steps
-4. Session feedback is stored locally for personal tracking
+## Features
 
-## Tech Stack
+- **Four breathing exercises:** box breathing, 4-7-8 breathing, cyclic sighing and power breath, each with its own purpose
+- **Sessions of 5, 7, 10, 15 or 20 minutes**, with your last choice remembered on your device. Power breath is always 5 minutes and shows a safety note.
+- **Guide, timer and sound on one shared clock**, so they stay in sync and every session ends on a complete breath
+- **Breath sounds made live in the browser**, not played from a recording
+- **Pause, continue or end early** at any time
+- **A moving underwater scene** that gets darker as you go deeper into the app
+- **Works on phones and computers**, with a still background and simple fades for people who prefer reduced motion
 
-- Next.js 14 (App Router)
+## Built with
+
+- [Next.js 14](https://nextjs.org) (App Router) and React 18
 - TypeScript
 - Tailwind CSS
-- localStorage for session persistence
+- WebGL for the ocean, written as a custom shader
+- Web Audio API for the breath sounds
+- Vitest for unit tests
+- Vercel for hosting
 
-## Architecture
+## Run it on your computer
 
-- types/index.ts — shared data types
-- lib/protocols.ts — protocol library (6 evidence-based techniques)
-- lib/recommend.ts — rule-based recommendation engine
-- lib/storage.ts — localStorage abstraction layer
-- components/ — UI components
-- app/ — Next.js pages
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
-## Local Development
-
+```bash
+git clone https://github.com/jimmyytthomas/thurowell.git
+cd thurowell
 npm install
-
 npm run dev
+```
 
-## Deployment
+Then open [localhost:3000](http://localhost:3000).
 
-Deployed on Vercel. Connect your GitHub repo and Vercel auto-deploys on every push.
+## Run the tests
 
-## Future Roadmap
+```bash
+npm test
+```
 
-- Supabase persistence + user accounts
-- Guided timer with step-by-step audio cues
-- Trend charts from session history
-- OpenAI integration for personalized protocol explanations
+To check code style, run `npm run lint`. To check the production build, run `npm run build`.
+
+## Where things are
+
+| Folder | What's inside |
+| --- | --- |
+| `app/` | Pages: home, practice, session and session complete |
+| `components/` | The breathing session and shared screens |
+| `components/ocean/` | The ocean, the orb and the moves between pages |
+| `lib/` | Breathing patterns, timing, sound and tests |
+
+---
+
+Thurowell is a wellness tool for performance and recovery. It is not a medical device and does not diagnose or treat any condition.

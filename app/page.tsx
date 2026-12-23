@@ -1,24 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AppNav } from '@/components/AppNav';
+import Link from 'next/link';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { setOcean } from '@/components/ocean/oceanStore';
+import { useDepthMove } from '@/components/ocean/useDepthMove';
 import WelcomeInstructions from '@/components/WelcomeInstructions';
-import { PROTOCOLS } from '@/lib/protocols';
-import type { Protocol } from '@/types';
+import { DISCLAIMER } from '@/lib/practices';
 
 const READY_KEY = 'thurowell_ready';
+const FISH_MARGIN_PX = 10; // clear water between the fish and any words
 
-const MAIN_PROTOCOLS = PROTOCOLS.filter(
-  (p) => p.category === 'breathwork' && p.id !== 'bellows-breath',
-);
-
-function categoryLabel(category: Protocol['category']): string {
-  return category === 'breathwork' ? 'Breathwork' : 'Meditation';
-}
-
-function readReadyFlag(): boolean {
-  if (typeof window === 'undefined') return false;
+function hasSeenWelcome(): boolean {
   try {
     return localStorage.getItem(READY_KEY) === 'true';
   } catch {
@@ -26,93 +18,80 @@ function readReadyFlag(): boolean {
   }
 }
 
-export default function Page() {
-  const router = useRouter();
-  const [hasAcceptedInstructions, setHasAcceptedInstructions] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
+export default function HomePage() {
+  // Unknown until the browser has checked, so neither screen flashes before the other.
+  const [isWelcomed, setIsWelcomed] = useState<boolean | null>(null);
+  useLayoutEffect(() => setIsWelcomed(hasSeenWelcome()), []);
 
-  useEffect(() => {
-    setHasAcceptedInstructions(readReadyFlag());
-    setHydrated(true);
-  }, []);
-
-  const handleReady = useCallback(() => {
+  const handleReady = () => {
     try {
       localStorage.setItem(READY_KEY, 'true');
     } catch {
       // Continue even if storage is unavailable
     }
-    setHasAcceptedInstructions(true);
+    window.scrollTo(0, 0);
+    setIsWelcomed(true);
+  };
+
+  if (isWelcomed === false) return <WelcomeInstructions onReady={handleReady} />;
+  return <Surface isHidden={isWelcomed === null} />;
+}
+
+interface SurfaceProps {
+  isHidden: boolean;
+}
+
+/** The home screen: exactly one screen tall, with everything in the middle. */
+function Surface({ isHidden }: SurfaceProps) {
+  const contentRef = useRef<HTMLElement>(null);
+  const logoRef = useRef<HTMLParagraphElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
+  const { enterStyle, handleMove } = useDepthMove(contentRef, '/', '/practice', 'down');
+
+  // Tell the ocean where the open water is, so fish never swim behind the words.
+  useEffect(() => {
+    const [content, logo, words] = [contentRef.current, logoRef.current, wordsRef.current];
+    if (!content || !logo || !words) return;
+    const measure = () =>
+      setOcean({
+        fishLane: {
+          top: logo.offsetTop + logo.offsetHeight + FISH_MARGIN_PX,
+          bottom: words.offsetTop - FISH_MARGIN_PX,
+        },
+      });
+    const observer = new ResizeObserver(measure);
+    [content, logo, words].forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      setOcean({ fishLane: null });
+    };
   }, []);
 
-  const handleSelectProtocol = useCallback(
-    (protocolId: string) => {
-      try {
-        sessionStorage.setItem('thurowell_protocol', protocolId);
-      } catch {
-        // Continue even if storage is unavailable
-      }
-      router.push(`/result?protocolId=${encodeURIComponent(protocolId)}`);
-    },
-    [router],
-  );
-
-  if (!hydrated) {
-    return (
-      <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)]">
-        <WelcomeInstructions onReady={handleReady} />
-      </div>
-    );
-  }
-
-  if (!hasAcceptedInstructions) {
-    return <WelcomeInstructions onReady={handleReady} />;
-  }
-
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)]">
-      <AppNav />
-
-      <main className="flex flex-1 flex-col px-6 pb-20 pt-10 md:pt-14">
-        <div className="mx-auto flex w-full max-w-2xl flex-col items-center text-center">
-          <p className="max-w-2xl text-pretty text-xl font-light uppercase leading-snug tracking-wide md:text-3xl md:leading-tight">
-            CONTROL YOUR BREATH, CONTROL YOUR MIND.
-          </p>
-          <p className="mt-4 text-sm text-[var(--text-secondary)]">
-            Choose a protocol to begin.
-          </p>
+    // Clipped, so words drifting in or out never cause a scrollbar.
+    <div className="overflow-clip">
+      <main
+        ref={contentRef}
+        style={enterStyle}
+        className={`page-in relative grid min-h-svh grid-rows-[1fr_auto_1fr] px-6 ${isHidden ? 'invisible' : ''}`}
+      >
+        <p
+          ref={logoRef}
+          translate="no"
+          className="self-start justify-self-start pt-6 text-base font-medium leading-6 md:pl-4 md:pt-8 short:pt-4"
+        >
+          Thurowell
+        </p>
+        <div ref={wordsRef} className="flex flex-col items-center text-center">
+          <h1 className="title md:text-[2.75rem]">Control your breath, control your mind.</h1>
+          <p className="muted mt-3 text-pretty text-lg leading-normal">Guided breathing for focus and recovery.</p>
+          <Link href="/practice" onClick={handleMove} className="button-main mt-7 short:mt-4">
+            Start breathing
+          </Link>
         </div>
-
-        <ul className="mx-auto mt-12 flex w-full max-w-xl flex-col gap-4 md:mt-14">
-          {MAIN_PROTOCOLS.map((protocol) => (
-            <li key={protocol.id}>
-              <button
-                type="button"
-                onClick={() => handleSelectProtocol(protocol.id)}
-                className="w-full rounded-2xl border border-[var(--border)] border-l-4 border-l-[var(--accent)] bg-[var(--surface)] p-5 text-left transition-colors duration-200 hover:bg-[var(--surface-raised)] hover:ring-1 hover:ring-[var(--accent)]/30 md:p-6"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-lg font-medium text-[var(--text-primary)]">
-                    {protocol.name}
-                  </h2>
-                  <span className="text-xs font-medium text-[var(--text-secondary)]">
-                    {categoryLabel(protocol.category)} · 5–10 min
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {protocol.description}
-                </p>
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mx-auto mt-14 max-w-xl md:mt-16">
-          <p className="text-center text-xs leading-relaxed text-[var(--text-secondary)]">
-            Thurowell is a wellness tool for performance and recovery. It is not
-            a medical device and does not diagnose or treat any condition.
-          </p>
-        </div>
+        <p className="fine-print max-w-[34rem] self-end justify-self-center pb-6 pt-4 text-center short:pb-3 short:pt-2 short:leading-snug">
+          {DISCLAIMER}
+        </p>
       </main>
     </div>
   );
