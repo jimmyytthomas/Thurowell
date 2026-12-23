@@ -78,6 +78,11 @@ export default function ShaderCanvas({ fragment, getDepth, className = '' }: Sha
       else if (isVisible) frame = requestAnimationFrame(tick);
     };
 
+    // With reduced motion the light holds still, but still darkens with scrolling.
+    const handleScroll = () => {
+      if (motion.matches) draw(STILL_TIME);
+    };
+
     const resize = new ResizeObserver(() => {
       const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
       const scale = Math.min(window.devicePixelRatio, 1.75, Math.sqrt(MAX_PIXELS / area));
@@ -94,11 +99,13 @@ export default function ShaderCanvas({ fragment, getDepth, className = '' }: Sha
     resize.observe(canvas);
     visibility.observe(canvas);
     motion.addEventListener('change', run);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       visibility.disconnect();
       motion.removeEventListener('change', run);
+      window.removeEventListener('scroll', handleScroll);
     };
   }, [fragment]);
 
