@@ -23,7 +23,7 @@
   }
 
   body {
-    @apply min-h-screen text-foam antialiased;
+    @apply min-h-svh text-foam antialiased;
   }
 
   :focus-visible {
@@ -84,12 +84,14 @@
 
 /* Movement: slow and calm. The dive into a session is the one fast moment (components/ocean/dive.ts). */
 @keyframes quiet-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(var(--enter-from, 10px)); } }
 @keyframes words-in { from { opacity: 0; } }
 @keyframes orb-breath { from { transform: scale(0.84); } to { transform: scale(1.06); } }
 @keyframes orb-glow { from { opacity: 0.4; transform: scale(0.84); } to { opacity: 1; transform: scale(1.12); } }
 @keyframes orb-settle { from { transform: scale(1.5); } }
 
 .quiet-in { animation: quiet-in 900ms cubic-bezier(0.22, 0.7, 0.25, 1) both; }
+.page-in { animation: page-in var(--enter-time, 900ms) cubic-bezier(0.16, 0.75, 0.3, 1) both; }
 .words-in { animation: words-in 400ms ease-out 120ms both; }
 .orb-breath { animation: orb-breath 5s ease-in-out infinite alternate; }
 .orb-glow { animation: orb-glow 5s ease-in-out infinite alternate; }
@@ -97,4 +99,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .quiet-in, .words-in, .orb-breath, .orb-glow, .orb-settle { animation: none; }
+  .page-in { animation: words-in 220ms ease-out both; }
 }

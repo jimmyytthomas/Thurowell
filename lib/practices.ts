@@ -23,7 +23,7 @@ const PURPOSES: Record<string, string> = {
 export const DISCLAIMER =
   'Thurowell is a wellness tool for performance and recovery. It is not a medical device and does not diagnose or treat any condition.';
 
-/** The practices on the home page. */
+/** The practices on the practice page. */
 export const PRACTICES: Practice[] = PROTOCOLS.filter(
   (p) => p.category === 'breathwork' && p.id !== 'bellows-breath',
 ).map((p) => {

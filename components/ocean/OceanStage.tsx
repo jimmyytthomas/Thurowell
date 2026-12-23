@@ -7,23 +7,29 @@ import OceanBackground from './OceanBackground';
 import { useOcean } from './oceanStore';
 import OrbLight from './OrbLight';
 
-const SHOW_FISH = true; // a faint school passes the home page now and then
+const SHOW_FISH = true; // a faint school passes the home page now and then, away from the words
 
-// How deep each screen sits. The home page follows scrolling instead.
-const DEPTH = { session: 0.42, breathing: 0.6, reading: 0.6 };
+// How deep each screen sits, from 0 at the surface to 1 in the dark.
+const DEPTH = { home: 0, practice: 0.26, session: 0.42, breathing: 0.6, reading: 0.6 };
+
+function depthOf(pathname: string): number {
+  if (pathname === '/') return DEPTH.home;
+  if (pathname === '/practice') return DEPTH.practice;
+  if (pathname === '/session' || pathname === '/complete') return DEPTH.session;
+  return DEPTH.reading;
+}
 
 /** One ocean that stays alive behind every page, so moving around never reloads it. */
 export default function OceanStage() {
   const pathname = usePathname();
-  const { isBreathing } = useOcean();
+  const { isBreathing, headingTo, fishLane } = useOcean();
   const waterRef = useRef<HTMLDivElement>(null);
   const diverRef = useRef<HTMLDivElement>(null);
   const lightRef = useRef<HTMLDivElement>(null);
   const deepRef = useRef<HTMLDivElement>(null);
 
-  const isHome = pathname === '/';
-  const isSession = pathname === '/session' || pathname === '/complete';
-  const depth = isBreathing ? DEPTH.breathing : isSession ? DEPTH.session : DEPTH.reading;
+  const place = headingTo ?? pathname;
+  const isHome = place === '/';
 
   useEffect(() => {
     const [water, diver, light, deep] = [waterRef, diverRef, lightRef, deepRef].map((ref) => ref.current);
@@ -37,8 +43,9 @@ export default function OceanStage() {
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden bg-deep">
         <div ref={waterRef} className="absolute inset-x-0 top-0 h-lvh">
           <OceanBackground
-            showFish={SHOW_FISH && isHome}
-            fixedDepth={isHome ? null : depth}
+            fishLane={SHOW_FISH && isHome ? fishLane : null}
+            depth={isBreathing ? DEPTH.breathing : depthOf(place)}
+            isUnder={!isHome}
             isCalm={isBreathing}
           />
         </div>

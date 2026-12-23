@@ -4,14 +4,28 @@ import { useSyncExternalStore } from 'react';
 type OceanState = {
   /** Someone is breathing along: go a little deeper, and draw less to save battery. */
   isBreathing: boolean;
+  /** The page being moved to, so the water can start moving before that page appears. */
+  headingTo: string | null;
+  /** The strip of screen with no words in it, in pixels from the top. Null means no fish. */
+  fishLane: FishLane | null;
 };
 
-let state: OceanState = { isBreathing: false };
-const initialState = state;
+export type FishLane = { top: number; bottom: number };
+
+const initialState: OceanState = { isBreathing: false, headingTo: null, fishLane: null };
+let state = initialState;
 const listeners = new Set<() => void>();
 
-export function setOcean(next: OceanState): void {
-  if (next.isBreathing === state.isBreathing) return;
+export function setOcean(change: Partial<OceanState>): void {
+  const next = { ...state, ...change };
+  if (
+    next.isBreathing === state.isBreathing &&
+    next.headingTo === state.headingTo &&
+    next.fishLane?.top === state.fishLane?.top &&
+    next.fishLane?.bottom === state.fishLane?.bottom
+  ) {
+    return;
+  }
   state = next;
   listeners.forEach((listener) => listener());
 }

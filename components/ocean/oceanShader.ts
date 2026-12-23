@@ -7,7 +7,8 @@ export const OCEAN_VERTEX = 'attribute vec2 p; void main() { gl_Position = vec4(
  * size   canvas size in pixels
  * px     canvas pixels per CSS pixel
  * time   seconds
- * depth  0 at the top of the page, 1 once scrolled into the dark
+ * depth  0 at the surface, 1 in the dark
+ * under  0 on the home page, 1 on every page below it: how far the water has slid upward
  * school x: progress across the screen, y: height, z: direction, w: strength (0 hides it)
  */
 export const OCEAN_FRAGMENT = `
@@ -16,6 +17,7 @@ uniform vec2 size;
 uniform float px;
 uniform float time;
 uniform float depth;
+uniform float under;
 uniform vec4 school;
 
 float hash(vec2 p) {
@@ -45,7 +47,7 @@ vec3 specks(vec2 p, vec2 flow, float light, float t) {
   for (int i = 0; i < 2; i++) {
     float layer = float(i);
     float cells = 6.0 + layer * 4.5;
-    vec2 g = vec2(p.x, p.y + depth * (0.55 - layer * 0.25)) * cells;
+    vec2 g = vec2(p.x, p.y + depth * (0.55 - layer * 0.25) + under * (0.75 - layer * 0.3)) * cells;
     g += flow * 0.9 + vec2(t * 0.022, -t * 0.03) * (1.0 + layer * 0.4) + layer * 31.7;
     vec2 id = floor(g);
     float r = hash(id);
@@ -70,7 +72,7 @@ float fishShadow(vec2 p, float aspect, float t) {
   float block = 0.0;
   for (int i = 0; i < 11; i++) {
     float n = float(i);
-    vec2 seat = vec2(hash(vec2(n, 3.1)) - 0.5, hash(vec2(n, 8.7)) - 0.5) * vec2(0.32, 0.14);
+    vec2 seat = vec2(hash(vec2(n, 3.1)) - 0.5, hash(vec2(n, 8.7)) - 0.5) * vec2(0.32, 0.10);
     seat += vec2(sin(t * 0.31 + n * 2.1), cos(t * 0.27 + n * 1.7)) * 0.006;
     float scale = 0.0135 + hash(vec2(n, 5.3)) * 0.0065;
     vec2 f = (l - seat) / scale;
@@ -112,7 +114,7 @@ void main() {
   float dim = 1.0 - depth * 0.82;
 
   // The surface overhead, in perspective, lost to the murk before it reaches the horizon.
-  float below = max(0.52 - uv.y, 0.06);
+  float below = max(0.52 - uv.y - under * 0.2, 0.06);
   vec2 surface = vec2(p.x + flow.x * 0.12, 0.6) / below;
   float ceiling = 1.0 - smoothstep(0.02, 0.34, sink);
   float shimmer = ceiling > 0.0 ? ripples(surface * 1.9, t) * ceiling * spread : 0.0;

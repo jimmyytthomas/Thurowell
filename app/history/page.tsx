@@ -75,7 +75,7 @@ export default function HistoryPage() {
         title="No saved sessions"
         message="There is no session history on this device."
         action={
-          <Link href="/" className="button-main">
+          <Link href="/practice" className="button-main">
             Choose a practice
           </Link>
         }
@@ -104,7 +104,7 @@ export default function HistoryPage() {
           ))}
         </ul>
         <div className="mt-8 flex flex-col items-center">
-          <Link href="/" className="button-main">
+          <Link href="/practice" className="button-main">
             Choose a practice
           </Link>
           <button type="button" onClick={handleClearHistory} className="button-quiet mt-2">

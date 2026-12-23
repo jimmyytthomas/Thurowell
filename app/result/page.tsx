@@ -7,5 +7,5 @@ interface ResultPageProps {
 /** The old setup page. Its choices now live on the starting screen, so old links go there. */
 export default function ResultPage({ searchParams }: ResultPageProps) {
   const { protocolId } = searchParams;
-  redirect(protocolId ? `/session?protocolId=${encodeURIComponent(protocolId)}` : '/');
+  redirect(protocolId ? `/session?protocolId=${encodeURIComponent(protocolId)}` : '/practice');
 }

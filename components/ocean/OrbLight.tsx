@@ -1,5 +1,5 @@
 interface OrbLightProps {
-  /** Adds the slow breathing movement used on the home page. */
+  /** Adds the slow breathing movement used on the welcome screen. */
   isBreathing?: boolean;
 }
 

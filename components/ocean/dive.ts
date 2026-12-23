@@ -152,7 +152,7 @@ export function arriveFromDive(): void {
   current?.arrive();
 }
 
-/** The home page calls this when it appears or goes away, so nothing is ever left half-way. */
+/** The practice page calls this when it appears or goes away, so nothing is ever left half-way. */
 export function resetDive(when: 'appear' | 'leave'): void {
   if (when === 'leave' && current?.hasLeft) return; // leaving because of the dive itself
   current?.cancel();

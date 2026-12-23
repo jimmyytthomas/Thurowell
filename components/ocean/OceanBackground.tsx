@@ -1,32 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import type { FishLane } from './oceanStore';
 import { OCEAN_FRAGMENT, OCEAN_VERTEX } from './oceanShader';
 import StillOcean from './StillOcean';
 
 const FRAME_MS = 1000 / 30;
 const CALM_FRAME_MS = 1000 / 20; // while breathing, to save battery on long sessions
-const DARK_FRAME_MS = 1000 / 15; // deep in the page there is little left to see
-const DEPTH_CHANGE_MS = 900; // sinking or rising between screens
+const DEPTH_CHANGE_MS = 850; // sinking or rising between screens
 const QUALITY_STEPS = [0.6, 0.45, 0.34]; // canvas pixels per CSS pixel; water is soft, so small is fine
 const MAX_PIXELS = 420_000;
 const SLOW_RATIO = 1.7; // a frame this much later than planned counts as slow
 const SLOW_FRAMES_ALLOWED = 45;
 
 const FIRST_SCHOOL_SECONDS = 6;
+// Half the height of a school with every wobble included, as a share of the screen height.
+const SCHOOL_REACH = 0.095;
 const SCHOOL_GAP_SECONDS = { min: 45, max: 85 };
 
 interface OceanBackgroundProps {
-  showFish: boolean;
-  /** Holds the water at one depth. Null means it follows scrolling. */
-  fixedDepth: number | null;
+  /** Where fish may swim. Null, or too narrow a strip, means none. */
+  fishLane: FishLane | null;
+  /** 0 at the surface, 1 in the dark. Changes are reached gently. */
+  depth: number;
+  /** On a page below the home page. */
+  isUnder: boolean;
   /** Draws fewer frames, for screens people look at for a long time. */
   isCalm: boolean;
 }
 
-function scrollDepth(): number {
-  return Math.min(1, Math.max(0, window.scrollY / Math.max(1, window.innerHeight * 0.9)));
-}
+type Position = { depth: number; under: number };
 
 function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
   const program = gl.createProgram();
@@ -48,8 +51,8 @@ function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
 /** Runs the moving water. Returns a cleanup function, or null if this device can't run it. */
 function startOcean(
   canvas: HTMLCanvasElement,
-  wantsFish: () => boolean,
-  getDepth: () => number,
+  getFishLane: () => FishLane | null,
+  getPosition: () => Position,
   isCalm: () => boolean,
   onGiveUp: () => void,
 ): (() => void) | null {
@@ -77,6 +80,7 @@ function startOcean(
     px: at('px'),
     time: at('time'),
     depth: at('depth'),
+    under: at('under'),
     school: at('school'),
   };
 
@@ -89,12 +93,17 @@ function startOcean(
   let lastDraw = 0;
   let slowFrames = 0;
 
-  const school = { startsAt: FIRST_SCHOOL_SECONDS, height: 0.27, heading: 1, strength: 0 };
-  let hadFish = wantsFish();
+  const school = { startsAt: FIRST_SCHOOL_SECONDS, place: 0.5, height: 0.2, heading: 1, strength: 0 };
+  let hadFish = false;
 
   const updateSchool = (step: number): number => {
-    const hasFish = wantsFish();
-    if (hasFish && !hadFish) school.startsAt = elapsed - 7; // switched on: already in view
+    const lane = getFishLane();
+    const top = (lane?.top ?? 0) / Math.max(1, canvas.clientHeight) + SCHOOL_REACH;
+    const bottom = (lane?.bottom ?? 0) / Math.max(1, canvas.clientHeight) - SCHOOL_REACH;
+    const hasFish = lane !== null && bottom >= top;
+    if (hasFish) school.height = top + (bottom - top) * school.place;
+    // Back on the home page: start a new school soon, not one that is already half-way.
+    if (hasFish && !hadFish) school.startsAt = Math.max(school.startsAt, elapsed + 1);
     hadFish = hasFish;
 
     const crossing = 24 + 13 * (canvas.width / canvas.height);
@@ -102,11 +111,11 @@ function startOcean(
     if (progress > 1) {
       const { min, max } = SCHOOL_GAP_SECONDS;
       school.startsAt = elapsed + min + Math.random() * (max - min);
-      school.height = 0.2 + Math.random() * 0.16;
+      school.place = Math.random();
       school.heading = Math.random() < 0.5 ? -1 : 1;
     }
     const target = hasFish && progress >= 0 && progress <= 1 ? 1 : 0;
-    school.strength += (target - school.strength) * Math.min(1, step * 1.6);
+    school.strength += (target - school.strength) * Math.min(1, step * (target === 0 ? 9 : 1.6));
     return progress;
   };
 
@@ -116,7 +125,9 @@ function startOcean(
     gl.uniform2f(uniforms.size, canvas.width, canvas.height);
     gl.uniform1f(uniforms.px, scale);
     gl.uniform1f(uniforms.time, startSeconds + elapsed);
-    gl.uniform1f(uniforms.depth, getDepth());
+    const { depth, under } = getPosition();
+    gl.uniform1f(uniforms.depth, depth);
+    gl.uniform1f(uniforms.under, under);
     gl.uniform4f(uniforms.school, progress, school.height, school.heading, school.strength);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.style.opacity = '1';
@@ -144,7 +155,7 @@ function startOcean(
   };
 
   const tick = (now: number) => {
-    const wait = getDepth() > 0.95 ? DARK_FRAME_MS : isCalm() ? CALM_FRAME_MS : FRAME_MS;
+    const wait = isCalm() ? CALM_FRAME_MS : FRAME_MS;
     const gap = lastDraw > 0 ? now - lastDraw : wait;
     if (gap < wait - 4) {
       frame = requestAnimationFrame(tick);
@@ -190,37 +201,32 @@ function startOcean(
 }
 
 /** The sea behind the page: a still picture first, with the moving scene fading in over it. */
-export default function OceanBackground({ showFish, fixedDepth, isCalm }: OceanBackgroundProps) {
+export default function OceanBackground({ fishLane, depth, isUnder, isCalm }: OceanBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const shadeRef = useRef<HTMLDivElement>(null);
-  const showFishRef = useRef(showFish);
-  showFishRef.current = showFish;
+  const fishLaneRef = useRef(fishLane);
+  fishLaneRef.current = fishLane;
   const isCalmRef = useRef(isCalm);
   isCalmRef.current = isCalm;
 
-  // The depth this screen asks for, reached gently when the screen changes.
-  const fixedDepthRef = useRef(fixedDepth);
-  const shownDepth = useRef(0);
-  const change = useRef({ from: 0, at: Number.NEGATIVE_INFINITY });
-  if (fixedDepthRef.current !== fixedDepth) {
-    fixedDepthRef.current = fixedDepth;
-    change.current = { from: shownDepth.current, at: performance.now() };
+  // Where this screen asks the water to be, reached gently when the screen changes.
+  const under = isUnder ? 1 : 0;
+  const target = useRef<Position>({ depth, under });
+  const shown = useRef<Position>({ depth, under });
+  const change = useRef({ from: shown.current, at: Number.NEGATIVE_INFINITY });
+  if (target.current.depth !== depth || target.current.under !== under) {
+    target.current = { depth, under };
+    change.current = { from: shown.current, at: performance.now() };
   }
-  const targetDepth = useCallback(() => fixedDepthRef.current ?? scrollDepth(), []);
-  const getDepth = useCallback(() => {
+  const getPosition = useCallback(() => {
     const { from, at } = change.current;
     const progress = Math.min(1, (performance.now() - at) / DEPTH_CHANGE_MS);
     const eased = 1 - (1 - progress) ** 3;
-    shownDepth.current = from + (targetDepth() - from) * eased;
-    return shownDepth.current;
-  }, [targetDepth]);
-
-  // The still picture darkens with depth too.
-  const shade = useCallback(() => {
-    if (shadeRef.current) shadeRef.current.style.opacity = String(targetDepth() * 0.82);
-  }, [targetDepth]);
-
-  useEffect(shade, [shade, fixedDepth]);
+    shown.current = {
+      depth: from.depth + (target.current.depth - from.depth) * eased,
+      under: from.under + (target.current.under - from.under) * eased,
+    };
+    return shown.current;
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -235,23 +241,21 @@ export default function OceanBackground({ showFish, fixedDepth, isCalm }: OceanB
     const choose = () => {
       goStill();
       if (motion.matches) return;
-      stop = startOcean(canvas, () => showFishRef.current, getDepth, () => isCalmRef.current, goStill);
+      stop = startOcean(canvas, () => fishLaneRef.current, getPosition, () => isCalmRef.current, goStill);
     };
 
     choose();
     motion.addEventListener('change', choose);
-    window.addEventListener('scroll', shade, { passive: true });
     return () => {
       stop?.();
       motion.removeEventListener('change', choose);
-      window.removeEventListener('scroll', shade);
     };
-  }, [getDepth, shade]);
+  }, [getPosition]);
 
   return (
     <div className="absolute inset-0">
       <StillOcean />
-      <div ref={shadeRef} className="absolute inset-0 bg-deep opacity-0 transition-opacity duration-300" />
+      <div className="absolute inset-0 bg-deep transition-opacity duration-300" style={{ opacity: depth * 0.82 }} />
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[1600ms] ease-out"

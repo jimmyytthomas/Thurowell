@@ -10,11 +10,11 @@ moving to the next one.
 ## Project Overview
 
 Thurowell is a mental performance web app for athletes who care about recovery. People pick
-a breathing exercise from the home page and follow a guided session with an orb, a timer and
+a breathing exercise from the practice page and follow a guided session with an orb, a timer and
 soft breath sounds. Everything runs on the device. There are no accounts.
 
 **Current state of the repo:**
-- Four breathing exercises on the home page: box, 4-7-8, cyclic sighing and power breath
+- A one-screen home page, and a practice page with four breathing exercises: box, 4-7-8, cyclic sighing and power breath
 - Guided sessions with sound, pause, and ending early
 - Bellows breath works by direct link only
 - The body scan, check-in form and recommendation engine exist but no screen uses them
@@ -57,9 +57,10 @@ phase label tints in `lib/breathPhases.ts`.
 
 **Ocean:** `OceanStage` sits in the root layout and stays alive behind every page. Do not add
 a second background. It gets darker with depth, pauses when hidden, and shows a still picture
-for reduced motion or devices without WebGL.
+for reduced motion or devices without WebGL. Fish only swim on the home page, in the gap between
+the name and the headline, and stay away when that gap is too small.
 
-**Orb:** use `OrbLight` or `SessionOrb`. The home page has no orb. Full-screen moments use `OceanScreen`
+**Orb:** use `OrbLight` or `SessionOrb`. The home and practice pages have no orb. Full-screen moments use `OceanScreen`
 or `MessageScreen`, which keep the orb in the same place so screens flow into each other.
 During a session it rests at `scale(1.0)` and is full at `scale(1.35)`, moving for exactly as
 long as the phase lasts.
@@ -67,8 +68,9 @@ long as the phase lasts.
 **Typography:** Albert Sans everywhere, regular and medium only. Medium-size headings, sentence
 case. No all-caps, no thin weights.
 
-**Movement:** slow fades. The dive from the home page into a session is the one fast moment and
-takes less than a second. Everything must respect reduced motion.
+**Movement:** slow fades. Two moments are faster: sinking from the home page to the practice
+page (`useDepthMove`), and the dive from an exercise into a session (`dive.ts`). Each takes less
+than a second. Everything must respect reduced motion.
 
 **Avoid:** neon, harsh contrast, busy patterns, emojis, a second accent color.
 
@@ -81,7 +83,8 @@ thurowell/
 ├── app/
 │ ├── globals.css — All colors and shared styles
 │ ├── layout.tsx — Font and the ocean behind every page
-│ ├── page.tsx — Home: welcome (first visit) and practice list
+│ ├── page.tsx — Home: welcome (first visit), then one screen with no scrolling
+│ ├── practice/page.tsx — The list of exercises
 │ ├── session/page.tsx — Starting screen and session
 │ ├── complete/page.tsx — Session complete
 │ ├── history/page.tsx — Older saved sessions
@@ -97,7 +100,7 @@ thurowell/
 │ ├── protocols.ts — DO NOT MODIFY
 │ ├── recommend.ts — DO NOT MODIFY
 │ ├── storage.ts — DO NOT MODIFY
-│ ├── practices.ts — What the home page shows for each exercise
+│ ├── practices.ts — What the practice page shows for each exercise
 │ ├── breathPhases.ts — Breathing patterns and session lengths
 │ ├── sessionClock.ts — Timing math
 │ └── breathAudio.ts — Breath sounds, made live
@@ -285,17 +288,21 @@ Behavior:
 ## Session Flow
 
 ```
-/ (home)
+/ (home, one screen)
+ → Start breathing → sink deeper
+
+/practice
+ → Back → rise to /
  → tap an exercise → a light grows from it and opens into the session's orb
 
 /session?protocolId={id}
  → starting screen → Start → 3, 2, 1 → breathing
  → pause: continue restarts the interrupted breath after a new 3, 2, 1
- → end early → fade back to /
+ → end early → fade back to /practice
  → finish the last full breath → /complete
 
 /complete
- → "Good job" → fade back to /
+ → "Good job" → fade back to /practice
 ```
 
 ---

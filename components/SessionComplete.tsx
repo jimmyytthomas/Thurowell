@@ -15,9 +15,9 @@ export default function SessionComplete() {
   const minutes = Number(searchParams.get('minutes'));
   const amount = isSessionDurationMinutes(minutes) ? `${minutes} minutes of ` : '';
 
-  const handleHome = (event: MouseEvent<HTMLAnchorElement>) => {
+  const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    exitTo('/', 'all');
+    exitTo('/practice', 'all');
   };
 
   return (
@@ -26,8 +26,8 @@ export default function SessionComplete() {
       title="Good job"
       message={protocol ? `You finished ${amount}${amount ? protocol.name.toLowerCase() : protocol.name}.` : 'You finished your session.'}
       action={
-        <Link href="/" onClick={handleHome} className="button-main">
-          Back to home
+        <Link href="/practice" onClick={handleBack} className="button-main">
+          Back to practices
         </Link>
       }
     />

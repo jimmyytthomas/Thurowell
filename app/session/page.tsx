@@ -13,10 +13,10 @@ function SessionContent() {
     return (
       <MessageScreen
         title="No exercise chosen"
-        message="Pick one from the home page to begin."
+        message="Pick one from the list to begin."
         action={
-          <Link href="/" className="button-main">
-            Back to home
+          <Link href="/practice" className="button-main">
+            Choose a practice
           </Link>
         }
       />

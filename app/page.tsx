@@ -1,15 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { unlockBreathAudio } from '@/lib/breathAudio';
-import BreathPattern from '@/components/ocean/BreathPattern';
-import { resetDive, startDive } from '@/components/ocean/dive';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { setOcean } from '@/components/ocean/oceanStore';
+import { useDepthMove } from '@/components/ocean/useDepthMove';
 import WelcomeInstructions from '@/components/WelcomeInstructions';
-import { DISCLAIMER, PRACTICES, rhythmText, sessionHref } from '@/lib/practices';
+import { DISCLAIMER } from '@/lib/practices';
 
 const READY_KEY = 'thurowell_ready';
+const FISH_MARGIN_PX = 10; // clear water between the fish and any words
 
 function hasSeenWelcome(): boolean {
   try {
@@ -35,109 +34,62 @@ export default function HomePage() {
   };
 
   if (isWelcomed === false) return <WelcomeInstructions onReady={handleReady} />;
-  return <PracticePicker isHidden={isWelcomed === null} />;
+  return <Surface isHidden={isWelcomed === null} />;
 }
 
-interface PracticePickerProps {
+interface SurfaceProps {
   isHidden: boolean;
 }
 
-function PracticePicker({ isHidden }: PracticePickerProps) {
+/** The home screen: exactly one screen tall, with everything in the middle. */
+function Surface({ isHidden }: SurfaceProps) {
   const contentRef = useRef<HTMLElement>(null);
-  const router = useRouter();
-  const [chosenId, setChosenId] = useState<string | null>(null);
+  const logoRef = useRef<HTMLParagraphElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
+  const { enterStyle, handleMove } = useDepthMove(contentRef, '/', '/practice', 'down');
 
+  // Tell the ocean where the open water is, so fish never swim behind the words.
   useEffect(() => {
-    resetDive('appear');
-    // Get the session page ready before anyone taps. Development builds ignore prefetch,
-    // so there a quiet request warms the page up instead.
-    if (process.env.NODE_ENV === 'development') void fetch(sessionHref(PRACTICES[0].id));
-    PRACTICES.forEach((p) => router.prefetch(sessionHref(p.id)));
-    return () => resetDive('leave');
-  }, [router]);
-
-  const handleChoose = (event: MouseEvent<HTMLAnchorElement>, practiceId: string) => {
-    unlockBreathAudio();
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // new tab
-    event.preventDefault();
-    const content = contentRef.current;
-    if (!content) return;
-    setChosenId(practiceId);
-    startDive({
-      content,
-      origin: event.currentTarget.querySelector<HTMLElement>('[data-dive-origin]') ?? event.currentTarget,
-      navigate: () => router.push(sessionHref(practiceId)),
-    });
-  };
+    const [content, logo, words] = [contentRef.current, logoRef.current, wordsRef.current];
+    if (!content || !logo || !words) return;
+    const measure = () =>
+      setOcean({
+        fishLane: {
+          top: logo.offsetTop + logo.offsetHeight + FISH_MARGIN_PX,
+          bottom: words.offsetTop - FISH_MARGIN_PX,
+        },
+      });
+    const observer = new ResizeObserver(measure);
+    [content, logo, words].forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      setOcean({ fishLane: null });
+    };
+  }, []);
 
   return (
-    <main ref={contentRef} className={`relative overflow-x-clip ${isHidden ? 'invisible' : ''}`}>
-      <section className="flex min-h-svh flex-col px-6 pb-10 pt-6 md:px-10 md:pb-16 md:pt-8">
-        <p translate="no" className="text-base font-medium">
-          Thurowell
-        </p>
-        <div className="quiet-in flex flex-1 flex-col items-center justify-center text-center">
-          <h1 className="title md:text-[2.75rem]">Control your breath, control your mind.</h1>
-          <p className="muted mt-4 text-pretty text-lg leading-normal">
-            Guided breathing for focus and recovery.
-          </p>
-        </div>
-      </section>
-
-      <section
-        id="practices"
-        aria-labelledby="practices-heading"
-        className="flex min-h-svh flex-col justify-center px-6 py-14"
+    <main
+      ref={contentRef}
+      style={enterStyle}
+      className={`page-in relative grid min-h-svh grid-rows-[1fr_auto_1fr] px-6 ${isHidden ? 'invisible' : ''}`}
+    >
+      <p
+        ref={logoRef}
+        translate="no"
+        className="self-start justify-self-start pt-6 text-base font-medium leading-6 md:pl-4 md:pt-8 short:pt-4"
       >
-        <div className="mx-auto w-full max-w-[34rem]">
-          <h2
-            id="practices-heading"
-            className="title"
-          >
-            Choose a practice
-          </h2>
-          <p className="muted mt-3 text-base leading-normal">
-            Set your length next. Timing is in seconds.
-          </p>
-
-          <ul className="card mt-8 overflow-hidden">
-            {PRACTICES.map((p) => (
-              <li key={p.id} className="card-row">
-                <Link
-                  href={sessionHref(p.id)}
-                  onPointerDown={unlockBreathAudio} // early, so it can't hold up the tap
-                  onClick={(event) => handleChoose(event, p.id)}
-                  data-chosen={chosenId === p.id || undefined}
-                  className="group relative flex min-h-[5.75rem] touch-manipulation items-center justify-between gap-5 px-6 py-4 [-webkit-tap-highlight-color:transparent] focus-visible:-outline-offset-4 md:px-7"
-                >
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 bg-gradient-to-r from-light/[0.05] to-light/[0.16] group-data-[chosen]:from-light/20 group-data-[chosen]:to-light/30 opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 group-active:duration-75 group-data-[chosen]:opacity-100 group-data-[chosen]:duration-75 motion-reduce:transition-none"
-                  />
-                  <span className="relative min-w-0">
-                    <span className="block text-lg font-medium leading-snug">{p.name}</span>{' '}
-                    <span className="mt-0.5 block text-pretty text-base leading-snug text-foam/80">
-                      {p.purpose}
-                    </span>
-                  </span>{' '}
-                  <span
-                    data-dive-origin
-                    className="relative w-20 shrink-0 text-light/75 transition-colors duration-500 group-hover:text-light-bright group-active:text-light-bright motion-reduce:transition-none md:w-24"
-                  >
-                    <BreathPattern practice={p} />
-                    <span aria-hidden className="mt-2 block text-center text-sm tabular-nums leading-none text-foam/80">
-                      {p.timing}
-                    </span>
-                    <span className="sr-only">{rhythmText(p.phases)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <p className="fine-print mt-10">{DISCLAIMER}</p>
-        </div>
-      </section>
+        Thurowell
+      </p>
+      <div ref={wordsRef} className="flex flex-col items-center text-center">
+        <h1 className="title md:text-[2.75rem]">Control your breath, control your mind.</h1>
+        <p className="muted mt-3 text-pretty text-lg leading-normal">Guided breathing for focus and recovery.</p>
+        <Link href="/practice" onClick={handleMove} className="button-main mt-7 short:mt-4">
+          Start breathing
+        </Link>
+      </div>
+      <p className="fine-print max-w-[34rem] self-end justify-self-center pb-6 pt-4 text-center short:pb-3 short:pt-2 short:leading-snug">
+        {DISCLAIMER}
+      </p>
     </main>
   );
 }

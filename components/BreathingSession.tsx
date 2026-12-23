@@ -64,14 +64,14 @@ export default function BreathingSession({ protocolId }: BreathingSessionProps) 
     saveLength(next);
   };
 
-  const goHome = () => {
+  const leaveSession = () => {
     clock.stop();
-    exitTo('/', 'all');
+    exitTo('/practice', 'all');
   };
 
   const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    goHome();
+    leaveSession();
   };
 
   if (!config) {
@@ -79,10 +79,10 @@ export default function BreathingSession({ protocolId }: BreathingSessionProps) 
       <MessageScreen
         leaving={leaving}
         title="Exercise not found"
-        message="This exercise isn’t available. Choose another one from the home page."
+        message="This exercise isn’t available. Choose another one from the list."
         action={
-          <Link href="/" onClick={handleBack} className="button-main">
-            Back to home
+          <Link href="/practice" onClick={handleBack} className="button-main">
+            Choose a practice
           </Link>
         }
       />
@@ -96,7 +96,7 @@ export default function BreathingSession({ protocolId }: BreathingSessionProps) 
       leaving={leaving}
       corner={
         clock.mode === 'ready' && (
-          <Link href="/" onClick={handleBack} className="button-quiet">
+          <Link href="/practice" onClick={handleBack} className="button-quiet">
             Back
           </Link>
         )
@@ -181,7 +181,7 @@ export default function BreathingSession({ protocolId }: BreathingSessionProps) 
               <button type="button" onClick={clock.pause} disabled={!isBreathing} className="button-line mt-7">
                 Pause
               </button>
-              <button type="button" onClick={goHome} className="button-quiet mt-2">
+              <button type="button" onClick={leaveSession} className="button-quiet mt-2">
                 End session
               </button>
             </>
@@ -191,7 +191,7 @@ export default function BreathingSession({ protocolId }: BreathingSessionProps) 
               <button type="button" onClick={clock.resume} className="button-main">
                 Continue
               </button>
-              <button type="button" onClick={goHome} className="button-quiet mt-2">
+              <button type="button" onClick={leaveSession} className="button-quiet mt-2">
                 End session
               </button>
             </div>
