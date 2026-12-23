@@ -30,7 +30,7 @@ export default function SessionOrb({ scale, seconds, phaseKey, isDim = false }: 
   }, [scale, seconds, phaseKey]);
 
   return (
-    <div ref={orbRef} data-orb className="relative h-44 w-44 sm:h-52 sm:w-52">
+    <div ref={orbRef} data-orb className="orb-size">
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out ${isDim ? 'opacity-60' : 'opacity-100'}`}
       >

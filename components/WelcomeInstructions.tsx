@@ -5,7 +5,7 @@ import { DISCLAIMER } from '@/lib/practices';
 
 const STEPS = [
   { title: 'Choose a practice', description: 'Each one has a single purpose, like winding down for sleep.' },
-  { title: 'Get settled', description: 'Tap Start when you are ready. A short 3, 2, 1 gives you time.' },
+  { title: 'Set your time', description: 'Pick a session length and tap Start. A short 3, 2, 1 lets you settle.' },
   { title: 'Follow the orb', description: 'Breathe in as it grows and out as it shrinks. Pause or end any time.' },
 ] as const;
 

@@ -55,9 +55,16 @@ const bellowsPhases: BreathPhase[] = [
 export const BOX_BREATHING_PHASE_DURATIONS = [4, 5, 6, 8, 10, 12] as const;
 export type BoxBreathingPhaseDuration = (typeof BOX_BREATHING_PHASE_DURATIONS)[number];
 
-export const SESSION_DURATION_MINUTES = [5, 6, 7, 8, 9, 10] as const;
+export const SESSION_DURATION_MINUTES = [5, 7, 10, 15, 20] as const;
 export type SessionDurationMinutes = (typeof SESSION_DURATION_MINUTES)[number];
 export const DEFAULT_SESSION_MINUTES: SessionDurationMinutes = 5;
+
+/** Fast or forceful breathing stays short, whatever length is asked for. */
+const FIVE_MINUTES_ONLY = ['power-breath', 'bellows-breath'];
+
+export function isFiveMinutesOnly(protocolId: string): boolean {
+  return FIVE_MINUTES_ONLY.includes(protocolId);
+}
 
 export function isBoxBreathingPhaseDuration(
   value: number,
@@ -148,7 +155,9 @@ export function getBreathConfig(
   protocolId: string,
   options?: { boxPhaseDuration?: number; sessionMinutes?: number },
 ): BreathProtocolConfig | undefined {
-  const sessionMinutes = resolveSessionMinutes(options?.sessionMinutes);
+  const sessionMinutes = isFiveMinutesOnly(protocolId)
+    ? DEFAULT_SESSION_MINUTES
+    : resolveSessionMinutes(options?.sessionMinutes);
 
   if (protocolId === 'box-breathing') {
     const duration = options?.boxPhaseDuration ?? 4;

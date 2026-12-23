@@ -10,6 +10,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        short: { raw: "(max-height: 620px)" },
+      },
       colors: {
         deep: color("deep"),
         panel: color("panel"),

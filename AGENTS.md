@@ -107,6 +107,22 @@ thurowell/
 
 ---
 
+## Session Length and Timing
+
+- Choices are 5, 7, 10, 15 and 20 minutes. 5 is the default. The last choice is remembered on
+  the device (`lib/sessionLength.ts`).
+- Power breath and bellows breath are always 5 minutes and show the safety note. Add any new
+  fast or forceful exercise to `FIVE_MINUTES_ONLY` in `lib/breathPhases.ts`.
+- A session is always a whole number of breaths, so it can end a few seconds before or after
+  the chosen length. Never cut a breath short to hit the minute.
+- Breath sounds are made live for each inhale and exhale. There is no recording, so they work
+  for any length.
+- The guide, timer and sound share one clock (`components/useBreathingClock.ts`). Every phase
+  is placed from the first inhale, so delays never add up.
+- Never change the breathing patterns when changing lengths or looks.
+
+---
+
 ## Task List — Done, Kept for History
 
 Tasks 1 to 8 describe the first version of the app. They are finished. Where they mention

@@ -67,6 +67,15 @@
     @apply border-t border-light/10 first:border-t-0;
   }
 
+  /* The orb at rest, and the room around it for a full breath. Smaller on short screens. */
+  .orb-room {
+    @apply flex h-52 w-52 items-center justify-center sm:h-60 sm:w-60 short:h-40 short:w-40;
+  }
+
+  .orb-size {
+    @apply relative h-44 w-44 sm:h-52 sm:w-52 short:h-[7.5rem] short:w-[7.5rem];
+  }
+
   /* One option in a row of choices. Put it on the text after a hidden radio with class "peer". */
   .choice {
     @apply flex min-h-11 cursor-pointer select-none items-center justify-center rounded-full text-base tabular-nums text-foam/80 transition-colors duration-300 hover:text-foam peer-checked:bg-light/20 peer-checked:font-medium peer-checked:text-foam peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-light;

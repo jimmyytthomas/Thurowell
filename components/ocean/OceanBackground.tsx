@@ -1,9 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { OCEAN_FRAGMENT, OCEAN_VERTEX } from './oceanShader';
-import stillTall from './ocean-still-tall.webp';
-import stillWide from './ocean-still-wide.webp';
+import StillOcean from './StillOcean';
 
 const FRAME_MS = 1000 / 30;
 const CALM_FRAME_MS = 1000 / 20; // while breathing, to save battery on long sessions
@@ -16,11 +15,6 @@ const SLOW_FRAMES_ALLOWED = 45;
 
 const FIRST_SCHOOL_SECONDS = 6;
 const SCHOOL_GAP_SECONDS = { min: 45, max: 85 };
-
-const STILL_IMAGES = {
-  '--still-tall': `url(${stillTall.src})`,
-  '--still-wide': `url(${stillWide.src})`,
-} as CSSProperties;
 
 interface OceanBackgroundProps {
   showFish: boolean;
@@ -256,10 +250,7 @@ export default function OceanBackground({ showFish, fixedDepth, isCalm }: OceanB
 
   return (
     <div className="absolute inset-0">
-      <div
-        style={STILL_IMAGES}
-        className="absolute inset-0 bg-[image:var(--still-tall)] bg-cover bg-top landscape:bg-[image:var(--still-wide)]"
-      />
+      <StillOcean />
       <div ref={shadeRef} className="absolute inset-0 bg-deep opacity-0 transition-opacity duration-300" />
       <canvas
         ref={canvasRef}

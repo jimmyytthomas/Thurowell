@@ -113,7 +113,7 @@ function PracticePicker({ isHidden }: PracticePickerProps) {
             Choose a practice
           </h2>
           <p className="muted mt-3 text-base leading-normal">
-            Timing is in seconds.
+            Set your length next. Timing is in seconds.
           </p>
 
           <ul className="card mt-8 overflow-hidden">

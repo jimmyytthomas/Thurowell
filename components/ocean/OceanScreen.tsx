@@ -18,22 +18,22 @@ interface OceanScreenProps {
 export default function OceanScreen({ top, bottom, corner, orb, leaving = null }: OceanScreenProps) {
   const words = `transition-opacity duration-300 ease-out ${leaving ? 'pointer-events-none opacity-0' : ''}`;
   return (
-    <main className="relative grid min-h-svh grid-rows-[minmax(10rem,0.62fr)_auto_minmax(min-content,1fr)] justify-items-center overflow-hidden px-6 text-center">
+    <main className="relative grid min-h-svh grid-rows-[minmax(8.5rem,0.62fr)_auto_minmax(min-content,1fr)] justify-items-center overflow-hidden px-6 text-center">
       {corner && <div className={`absolute left-3 top-3 z-10 md:left-7 md:top-5 ${words}`}>{corner}</div>}
-      <div className={`relative z-10 flex w-full max-w-xl flex-col justify-end pb-6 pt-14 ${words}`}>{top}</div>
+      <div className={`relative z-10 flex w-full max-w-xl flex-col justify-end pb-5 pt-12 ${words}`}>{top}</div>
       <div
         aria-hidden
-        className={`flex h-52 w-52 items-center justify-center transition-opacity duration-300 ease-out sm:h-60 sm:w-60 ${
+        className={`orb-room transition-opacity duration-300 ease-out ${
           leaving === 'all' ? 'opacity-0' : ''
         }`}
       >
         {orb ?? (
-          <div className="relative h-44 w-44 sm:h-52 sm:w-52">
+          <div className="orb-size">
             <OrbLight />
           </div>
         )}
       </div>
-      <div className={`relative z-10 flex w-full max-w-sm flex-col items-center pb-8 pt-6 ${words}`}>{bottom}</div>
+      <div className={`relative z-10 flex w-full max-w-sm flex-col items-center pb-6 pt-4 ${words}`}>{bottom}</div>
     </main>
   );
 }

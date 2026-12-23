@@ -71,8 +71,25 @@ const RHYTHM_WORDS: Record<BreathPhase['label'], string> = {
   'Hold (empty)': 'hold',
 };
 
-/** For example "In 4, hold 7, out 8 seconds". */
+const MOST_PHASES_TO_LIST = 6;
+
+/**
+ * For example "In 4, hold 7, out 8 seconds". Long patterns are grouped instead:
+ * "In 0.5, out 0.5, 30 times, then in 3, out 4, 3 times".
+ */
 export function rhythmText(phases: BreathPhase[]): string {
-  const text = phases.map((p) => `${RHYTHM_WORDS[p.label]} ${p.duration}`).join(', ');
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)} seconds`;
+  const words = phases.map((p) => `${RHYTHM_WORDS[p.label]} ${p.duration}`);
+  let text = `${words.join(', ')} seconds`;
+
+  if (phases.length > MOST_PHASES_TO_LIST) {
+    const groups: { breath: string; times: number }[] = [];
+    for (let i = 0; i < words.length; i += 2) {
+      const breath = words.slice(i, i + 2).join(', ');
+      const last = groups[groups.length - 1];
+      if (last?.breath === breath) last.times += 1;
+      else groups.push({ breath, times: 1 });
+    }
+    text = groups.map(({ breath, times }) => `${breath}, ${times} times`).join(', then ');
+  }
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
