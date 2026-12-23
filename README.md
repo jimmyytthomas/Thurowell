@@ -28,7 +28,7 @@ Guided breathing for focus and recovery, made for athletes. Pick an exercise, se
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
 ```bash
 git clone https://github.com/jimmyytthomas/thurowell.git
