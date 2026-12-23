@@ -1,7 +1,8 @@
 'use client';
 
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { setOcean } from '@/app/designs/deep-ocean/oceanStore';
 import BreathingSession from '@/components/BreathingSession';
 import {
   isBoxBreathingPhaseDuration,
@@ -15,6 +16,12 @@ function SessionContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const protocolId = searchParams.get('protocolId') ?? '';
+
+  // Sessions opened from the ocean home page get its starting screen.
+  const isOcean = searchParams.get('scene') === 'ocean';
+  useLayoutEffect(() => {
+    setOcean({ isOceanSession: isOcean });
+  }, [isOcean]);
 
   const activeProtocolId = useMemo(
     () => (protocolId === 'body-scan' ? BOX_BREATHING_ID : protocolId),
@@ -65,6 +72,7 @@ function SessionContent() {
       protocolId={activeProtocolId}
       boxPhaseDuration={boxPhaseDuration}
       sessionMinutes={sessionMinutes}
+      hasOceanStart={isOcean}
       onComplete={handleComplete}
     />
   );

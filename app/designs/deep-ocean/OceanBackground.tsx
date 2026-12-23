@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { OCEAN_FRAGMENT, OCEAN_VERTEX } from './oceanShader';
 import stillTall from './ocean-still-tall.webp';
 import stillWide from './ocean-still-wide.webp';
@@ -22,11 +22,13 @@ const STILL_IMAGES = {
 
 interface OceanBackgroundProps {
   showFish: boolean;
+  /** Holds the water at one depth. Null means it follows scrolling. */
+  fixedDepth: number | null;
   /** Tells the page whether the moving scene is running or the still picture is showing. */
   onLiveChange: (isLive: boolean) => void;
 }
 
-function pageDepth(): number {
+function scrollDepth(): number {
   return Math.min(1, Math.max(0, window.scrollY / Math.max(1, window.innerHeight * 0.9)));
 }
 
@@ -51,6 +53,7 @@ function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
 function startOcean(
   canvas: HTMLCanvasElement,
   wantsFish: () => boolean,
+  getDepth: () => number,
   onGiveUp: () => void,
 ): (() => void) | null {
   const gl = canvas.getContext('webgl', {
@@ -116,7 +119,7 @@ function startOcean(
     gl.uniform2f(uniforms.size, canvas.width, canvas.height);
     gl.uniform1f(uniforms.px, scale);
     gl.uniform1f(uniforms.time, startSeconds + elapsed);
-    gl.uniform1f(uniforms.depth, pageDepth());
+    gl.uniform1f(uniforms.depth, getDepth());
     gl.uniform4f(uniforms.school, progress, school.height, school.heading, school.strength);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.style.opacity = '1';
@@ -144,7 +147,7 @@ function startOcean(
   };
 
   const tick = (now: number) => {
-    const wait = pageDepth() > 0.95 ? DARK_FRAME_MS : FRAME_MS;
+    const wait = getDepth() > 0.95 ? DARK_FRAME_MS : FRAME_MS;
     const gap = lastDraw > 0 ? now - lastDraw : wait;
     if (gap < wait - 4) {
       frame = requestAnimationFrame(tick);
@@ -182,15 +185,29 @@ function startOcean(
     document.removeEventListener('visibilitychange', handleVisibility);
     canvas.removeEventListener('webglcontextlost', handleLost);
     canvas.style.opacity = '0';
+    // Free the graphics memory once the canvas is really gone.
+    window.setTimeout(() => {
+      if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }, 1000);
   };
 }
 
 /** The sea behind the page: a still picture first, with the moving scene fading in over it. */
-export default function OceanBackground({ showFish, onLiveChange }: OceanBackgroundProps) {
+export default function OceanBackground({ showFish, fixedDepth, onLiveChange }: OceanBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
   const showFishRef = useRef(showFish);
   showFishRef.current = showFish;
+  const fixedDepthRef = useRef(fixedDepth);
+  fixedDepthRef.current = fixedDepth;
+
+  const getDepth = useCallback(() => fixedDepthRef.current ?? scrollDepth(), []);
+  // The still picture darkens with depth too.
+  const shade = useCallback(() => {
+    if (shadeRef.current) shadeRef.current.style.opacity = String(getDepth() * 0.82);
+  }, [getDepth]);
+
+  useEffect(shade, [shade, fixedDepth]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -206,16 +223,11 @@ export default function OceanBackground({ showFish, onLiveChange }: OceanBackgro
     const choose = () => {
       goStill();
       if (motion.matches) return;
-      stop = startOcean(canvas, () => showFishRef.current, goStill);
+      stop = startOcean(canvas, () => showFishRef.current, getDepth, goStill);
       onLiveChange(stop !== null);
-    };
-    // The still picture darkens with scrolling too.
-    const shade = () => {
-      if (shadeRef.current) shadeRef.current.style.opacity = String(pageDepth() * 0.82);
     };
 
     choose();
-    shade();
     motion.addEventListener('change', choose);
     window.addEventListener('scroll', shade, { passive: true });
     return () => {
@@ -223,10 +235,10 @@ export default function OceanBackground({ showFish, onLiveChange }: OceanBackgro
       motion.removeEventListener('change', choose);
       window.removeEventListener('scroll', shade);
     };
-  }, [onLiveChange]);
+  }, [onLiveChange, getDepth, shade]);
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-lvh">
+    <div className="absolute inset-0">
       <div
         style={STILL_IMAGES}
         className="absolute inset-0 bg-[image:var(--still-tall)] bg-cover bg-top landscape:bg-[image:var(--still-wide)]"

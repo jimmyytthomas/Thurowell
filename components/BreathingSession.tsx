@@ -14,7 +14,13 @@ import {
   stopBreathAudio,
   unlockBreathAudio,
 } from '@/lib/breathAudio';
+import { arriveFromDive } from '@/app/designs/deep-ocean/dive';
+import { albert } from '@/app/designs/deep-ocean/font';
+import { setOcean } from '@/app/designs/deep-ocean/oceanStore';
+import OrbLight from '@/app/designs/deep-ocean/OrbLight';
+import { rhythmText } from '@/app/designs/practices';
 import { getBreathConfig } from '@/lib/breathPhases';
+import { PROTOCOLS } from '@/lib/protocols';
 import type { BreathPhase, BreathProtocolConfig } from '@/types';
 
 interface BreathingSessionProps {
@@ -22,7 +28,12 @@ interface BreathingSessionProps {
   onComplete: () => void;
   boxPhaseDuration?: number;
   sessionMinutes?: number;
+  /** Shows the countdown over the ocean. Looks only: timing and audio are the same. */
+  hasOceanStart?: boolean;
 }
+
+const PREP_SECONDS = 3;
+const OCEAN_FADE_MS = 700;
 
 type SessionMode = 'loading' | 'prep' | 'active';
 
@@ -41,6 +52,7 @@ export default function BreathingSession({
   onComplete,
   boxPhaseDuration,
   sessionMinutes,
+  hasOceanStart = false,
 }: BreathingSessionProps) {
   const config = useMemo(
     () => getBreathConfig(protocolId, { boxPhaseDuration, sessionMinutes }),
@@ -193,6 +205,19 @@ export default function BreathingSession({
     };
   }, [config, finishSession]);
 
+  // The ocean starting screen: say when it is in place, and rest the ocean once it is hidden.
+  useLayoutEffect(() => {
+    if (!hasOceanStart) return;
+    setOcean({ isCovered: false });
+    arriveFromDive();
+  }, [hasOceanStart]);
+
+  useEffect(() => {
+    if (!hasOceanStart || mode !== 'active') return;
+    const timer = window.setTimeout(() => setOcean({ isCovered: true }), OCEAN_FADE_MS + 100);
+    return () => window.clearTimeout(timer);
+  }, [hasOceanStart, mode]);
+
   if (!config) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-6 text-[var(--text-primary)]">
@@ -203,7 +228,7 @@ export default function BreathingSession({
     );
   }
 
-  if (mode === 'loading') {
+  if (mode === 'loading' && !hasOceanStart) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] text-[var(--text-primary)]">
         <p className="font-light text-[var(--text-secondary)]">Preparing session…</p>
@@ -211,26 +236,50 @@ export default function BreathingSession({
     );
   }
 
-  const isPrep = mode === 'prep';
-  const label = isPrep ? 'Get ready' : (phase?.label ?? '');
-  const displayCount = isPrep ? prepCount : countdown;
+  const isPrep = mode !== 'active';
+  const isOceanPrep = isPrep && hasOceanStart;
+  const prepLabel = hasOceanStart
+    ? (PROTOCOLS.find((p) => p.id === protocolId)?.name ?? 'Get ready')
+    : 'Get ready';
+  const label = isPrep ? prepLabel : (phase?.label ?? '');
+  const displayCount = isPrep ? prepCount || PREP_SECONDS : countdown;
   const circleColor = isPrep ? '#6e6e8a' : (phase?.color ?? '#6e6e8a');
+  const circleFill = isOceanPrep ? 'transparent' : circleColor;
   const circleGlow = isPrep ? '' : (phase?.glow ?? '');
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-6 pb-12 pt-8 text-[var(--text-primary)]">
-      <p className="mb-6 text-center text-3xl font-light tracking-wide sm:text-4xl">
+    <div
+      className={`flex min-h-screen flex-col items-center justify-center px-6 pb-12 pt-8 text-[var(--text-primary)] ${
+        hasOceanStart
+          ? `relative overflow-hidden transition-[background-color] ease-out ${isPrep ? 'bg-transparent' : 'bg-[var(--bg)]'}`
+          : 'bg-[var(--bg)]'
+      }`}
+      style={hasOceanStart ? { transitionDuration: `${OCEAN_FADE_MS}ms` } : undefined}
+    >
+      <p
+        className={`mb-6 text-center text-3xl sm:text-4xl ${
+          isOceanPrep
+            ? `${albert.className} ocean-words relative z-10 font-medium tracking-[-0.015em] text-[#e3edf1]`
+            : 'font-light tracking-wide'
+        }`}
+      >
         {label}
       </p>
-      <p className="mb-10 text-5xl font-light tabular-nums text-[var(--text-secondary)]">
+      <p
+        className={`mb-10 text-5xl tabular-nums ${
+          isOceanPrep
+            ? `${albert.className} ocean-words relative z-10 text-[#e3edf1]/80`
+            : 'font-light text-[var(--text-secondary)]'
+        }`}
+      >
         {displayCount}
       </p>
 
       <div className="flex h-52 w-52 items-center justify-center sm:h-60 sm:w-60">
         <div
-          className="h-44 w-44 rounded-full sm:h-52 sm:w-52"
+          className="relative h-44 w-44 rounded-full sm:h-52 sm:w-52"
           style={{
-            backgroundColor: circleColor,
+            backgroundColor: circleFill,
             transform: `scale(${circleScale})`,
             boxShadow: circleGlow || undefined,
             transition: [
@@ -240,8 +289,26 @@ export default function BreathingSession({
             ].join(', '),
           }}
           aria-hidden
-        />
+        >
+          {hasOceanStart && (
+            <div
+              className={`absolute inset-0 transition-opacity ease-out ${isPrep ? 'opacity-100' : 'opacity-0'}`}
+              style={{ transitionDuration: `${OCEAN_FADE_MS}ms` }}
+            >
+              <div className="ocean-settle absolute inset-0">
+                <OrbLight />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Sits where the cycle count will be, so nothing moves when breathing begins. */}
+      {isOceanPrep && (
+        <p className={`${albert.className} ocean-words relative z-10 mt-14 text-sm text-[#e3edf1]/80`}>
+          {rhythmText(config.phases)}
+        </p>
+      )}
 
       {!isPrep && (
         <p className="mt-14 text-sm font-light text-[var(--text-secondary)]">
@@ -252,7 +319,11 @@ export default function BreathingSession({
       <button
         type="button"
         onClick={handleEndEarly}
-        className="mt-16 text-sm text-[var(--text-secondary)] underline-offset-4 transition-colors duration-300 hover:text-[var(--accent)] hover:underline"
+        className={`mt-16 text-sm underline-offset-4 transition-colors duration-300 hover:underline ${
+          isOceanPrep
+            ? 'ocean-words relative z-10 text-[#e3edf1]/80 hover:text-[#e3edf1]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--accent)]'
+        }`}
       >
         End session early
       </button>

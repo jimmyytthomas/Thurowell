@@ -1,24 +1,58 @@
 'use client';
 
-import { Albert_Sans } from 'next/font/google';
 import Link from 'next/link';
-import { useRef, useState, type MouseEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { unlockBreathAudio } from '@/lib/breathAudio';
 import { DEFAULT_SESSION_MINUTES } from '@/lib/breathPhases';
 import { DISCLAIMER, PRACTICES, rhythmText, sessionHref } from '../practices';
 import BreathPattern from './BreathPattern';
 import BreathingOrb from './BreathingOrb';
-import OceanBackground from './OceanBackground';
-
-const albert = Albert_Sans({ subsets: ['latin'], display: 'swap' });
+import { resetDive, startDive } from './dive';
+import { albert } from './font';
+import { setOcean, useOcean } from './oceanStore';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a9cfd8]';
 
+/** The usual session, with the ocean starting screen. */
+function oceanSessionHref(practiceId: string): string {
+  return `${sessionHref(practiceId)}&scene=ocean`;
+}
+
 export default function DeepOceanPage() {
   const practicesRef = useRef<HTMLElement>(null);
-  const [isLive, setIsLive] = useState(false);
-  const [showFish, setShowFish] = useState(true);
+  const contentRef = useRef<HTMLElement>(null);
+  const router = useRouter();
+  const { isLive, showFish } = useOcean();
+  const [chosenId, setChosenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    resetDive('appear');
+    // Get the session page ready before anyone taps. Development builds ignore prefetch,
+    // so there a quiet request warms the page up instead.
+    if (process.env.NODE_ENV === 'development') void fetch(oceanSessionHref(PRACTICES[0].id));
+    PRACTICES.forEach((p) => router.prefetch(oceanSessionHref(p.id)));
+    return () => resetDive('leave');
+  }, [router]);
+
+  const handleChoose = (event: MouseEvent<HTMLAnchorElement>, practiceId: string) => {
+    unlockBreathAudio();
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // new tab
+    event.preventDefault();
+    const content = contentRef.current;
+    const orb = content?.querySelector<HTMLElement>('.orb-breath');
+    if (!content || !orb) return;
+    setChosenId(practiceId);
+    startDive({
+      content,
+      orb,
+      navigate: () => {
+        setOcean({ isOceanSession: true, isCovered: false });
+        router.push(oceanSessionHref(practiceId));
+      },
+    });
+  };
 
   const handleDescend = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -28,15 +62,13 @@ export default function DeepOceanPage() {
   };
 
   return (
-    <div className={`${albert.className} relative overflow-x-clip bg-[#03080e] text-[#e3edf1]`}>
-      <OceanBackground showFish={showFish} onLiveChange={setIsLive} />
-
-      <main className="relative">
+    <div className={`${albert.className} relative overflow-x-clip text-[#e3edf1]`}>
+      <main ref={contentRef} className="relative">
         {/* Preview control for comparing the fish. Not part of the design. */}
         {isLive && (
           <button
             type="button"
-            onClick={() => setShowFish((isOn) => !isOn)}
+            onClick={() => setOcean({ showFish: !showFish })}
             aria-pressed={showFish}
             aria-label="Fish"
             className={`absolute right-3 top-3.5 z-10 min-h-11 rounded-full px-3 text-sm md:right-7 md:top-5 ${FOCUS}`}
@@ -89,13 +121,15 @@ export default function DeepOceanPage() {
               {PRACTICES.map((p) => (
                 <li key={p.id} className="border-t border-[#a9cfd8]/10 first:border-t-0">
                   <Link
-                    href={sessionHref(p.id)}
-                    onClick={unlockBreathAudio}
+                    href={oceanSessionHref(p.id)}
+                    onPointerDown={unlockBreathAudio} // early, so it can't hold up the tap
+                    onClick={(event) => handleChoose(event, p.id)}
+                    data-chosen={chosenId === p.id || undefined}
                     className="group relative flex min-h-[5.75rem] touch-manipulation items-center justify-between gap-5 px-6 py-4 [-webkit-tap-highlight-color:transparent] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#a9cfd8] md:px-7"
                   >
                     <span
                       aria-hidden
-                      className="absolute inset-0 bg-gradient-to-r from-[#a9cfd8]/[0.05] to-[#a9cfd8]/[0.16] opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 group-active:duration-75 motion-reduce:transition-none"
+                      className="absolute inset-0 bg-gradient-to-r from-[#a9cfd8]/[0.05] to-[#a9cfd8]/[0.16] group-data-[chosen]:from-[#a9cfd8]/20 group-data-[chosen]:to-[#a9cfd8]/30 opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 group-active:duration-75 group-data-[chosen]:opacity-100 group-data-[chosen]:duration-75 motion-reduce:transition-none"
                     />
                     <span className="relative min-w-0">
                       <span className="block text-lg font-medium leading-snug">{p.name}</span>{' '}
